@@ -1010,7 +1010,12 @@ watch(colors, () => state.option = createOption());
         <ScientificChart
           ref="flogChart"
           class="portal-flog-canvas"
-          :style="{ '--chart-width': `${state.totalWidth}px`, '--chart-height': `${state.currentHeight + 200}px` }"
+          :style="{
+            '--chart-width': `${state.totalWidth}px`,
+            '--chart-height': `${state.currentHeight + 200}px`,
+            width: `${state.totalWidth}px`,
+            height: `${state.currentHeight + 200}px`,
+          }"
           v-bind="$attrs"
           autoresize
           :init-options="initOptions"

@@ -116,12 +116,16 @@ const chartTitle = computed(() => {
     en: props.localityObject?.name_en,
   });
 });
+const hasFlogData = computed(() =>
+  data.value.parameters.length > 0 || data.value.sampleResults.length > 0,
+);
+const hasLasChart = computed(() => !!props.attachment && !!data.value.lasContent);
 </script>
 
 <template>
   <div>
     <ChartFlog
-      v-if="data.analysisResults.length > 0 && data.sampleResults.length > 0"
+      v-if="hasFlogData"
       :analyses="data.analysisResults"
       :samples="data.sampleResults"
       :taxa="data.taxaResults"
@@ -140,10 +144,17 @@ const chartTitle = computed(() => {
       v-if="attachment && data.lasContent"
       class="pa-2"
       :class="{
-        'pt-4': data.analysisResults.length > 0 && data.sampleResults.length > 0,
+        'pt-4': hasFlogData,
       }"
       :chart-title="chartTitle"
       :file-data="data.lasContent"
     />
+    <p
+      v-if="!hasFlogData && !hasLasChart"
+      role="status"
+      class="p-4 text-sm text-portal-muted"
+    >
+      {{ $t("table.noData") }}
+    </p>
   </div>
 </template>
