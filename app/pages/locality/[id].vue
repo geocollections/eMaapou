@@ -1,22 +1,16 @@
 <script setup lang="ts">
 import type { Tab } from "~/composables/useTabs";
-import {
-  mdiBookOpenPageVariantOutline,
-  mdiChartScatterPlot,
-  mdiEarth,
-  mdiMapMarker,
-  mdiOpenInNew,
-  mdiScrewMachineFlatTop,
-} from "@mdi/js";
+import { mdiSquareEditOutline } from "@mdi/js";
 
-const { $solrFetch, $translate, $apiFetch } = useNuxtApp();
+definePageMeta({ layout: "detail" });
+
+const { $solrFetch, $translate, $apiFetch, $openEdit } = useNuxtApp();
 
 const localePath = useLocalePath();
 const { t } = useI18n();
 const route = useRoute();
 const localitiesStore = useLocalities();
 const { getQueryParams } = localitiesStore;
-const { solrFilters, solrQuery, solrSort } = storeToRefs(localitiesStore);
 
 const { hydrateTabs, filterHydratedTabs, getCurrentTabRouteProps } = useTabs();
 
@@ -333,6 +327,26 @@ const { data } = await useAsyncData("locality", async () => {
       + hydratedTabs.sample.count
       + (lasFileResponse?.results?.[0]?.attachment ? 1 : 0);
 
+  const visibleTabs = filterHydratedTabs(hydratedTabs, [
+    "general",
+    "locality_reference",
+    "locality_description",
+    "attachment_link",
+    "sample",
+    "boxes",
+    "fossils",
+    "specimen",
+    "locality_synonym",
+    "stratigraphy_stratotype",
+    "analysis",
+    "analysis_results",
+  ]);
+  hydratedTabs.general.props = {
+    locality,
+    relatedTabs: visibleTabs.filter(tab => tab.type === "dynamic"),
+    drillcore,
+  };
+
   const imagesRes = await $apiFetch<GeoloogiaListResponse>(`/localities/${route.params.id}/locality-images/`, {
     query: {
       limit: 1,
@@ -345,56 +359,17 @@ const { data } = await useAsyncData("locality", async () => {
   return {
     locality,
     drillcore,
-    analysisResultsCount: hydratedTabs.analysis_results.count,
-    referenceCount: hydratedTabs.locality_reference.count,
-    tabs: filterHydratedTabs(hydratedTabs, [
-      "general",
-      "locality_reference",
-      "locality_description",
-      "attachment_link",
-      "sample",
-      "boxes",
-      "fossils",
-      "specimen",
-      "locality_synonym",
-      "stratigraphy_stratotype",
-      "analysis",
-      "analysis_results",
-    ]),
+    tabs: visibleTabs,
     images: imagesRes.results,
   };
 }, {
   default: () => ({
     locality: null,
     drillcore: null,
-    analysisResultsCount: 0,
-    referenceCount: 0,
     tabs: [] as HydratedTab[],
     images: [],
   }),
 });
-
-const {
-  data: localitiesRes,
-  page,
-  handleSelect,
-  showDrawer,
-} = await useSearchResultsDrawer("/locality", {
-  routeName: "locality-id",
-  solrParams: {
-    query: solrQuery,
-    filter: solrFilters,
-    sort: computed(
-      () =>
-        solrSort.value
-        ?? $translate({ et: "locality asc", en: "locality_en asc" }),
-    ),
-  },
-});
-
-const similarLocalities = computed(
-  () => localitiesRes.value?.response.docs ?? [],
-);
 
 const activeTabProps = computed(() => {
   return getCurrentTabRouteProps(data.value?.tabs ?? []);
@@ -434,121 +409,45 @@ useSeoMeta({
 </script>
 
 <template>
-  <TemplateDetail :show-similar="showDrawer">
+  <TemplateDetail :show-similar="false" :top-padding="0">
     <template #title>
-      <HeaderDetail
-        :title="
-          $translate({
-            et: data?.locality?.name,
-            en: data?.locality?.name_en,
-          })
-        "
-      >
-        <template #prepend>
-          <CategoryChip
-            :title="$t('common.locality')"
-            :to="localePath({ path: '/locality', query: getQueryParams() })"
-            :icon="mdiMapMarker"
-          />
-        </template>
-        <template #sub>
-          <UButton
-            v-if="data?.drillcore"
-
-            class="portal-record-action-spaced portal-button"
-            color="neutral"
-            @click="
-              $router.push(
-                localePath({
-                  name: 'drillcore-id',
-                  params: { id: data?.drillcore.id },
-                }),
-              )
-            "
-          >
-            <PortalIcon start :path="mdiScrewMachineFlatTop" />
-            {{
-              $translate({
-                et: data?.drillcore.name,
-                en: data?.drillcore.name_en,
-              })
-            }}
-          </UButton>
-          <UButton
-            v-if="data?.analysisResultsCount > 0"
-
-            class="portal-record-action-spaced"
-            :to="
-              localePath({
-                path: '/analytical-data',
-                query: { locality: route.params.id },
-              })
-            "
-            color="neutral"
-          >
-            <PortalIcon start :path="mdiChartScatterPlot" />
-            {{ $t("locality.linkToAnalyticalData") }}
-          </UButton>
-          <UButton
-            v-if="data?.referenceCount > 0"
-
-            class="portal-record-action portal-button"
-            :href="`https://kirjandus.geoloogia.info/reference/?localities=${title}`"
-            color="neutral"
-          >
-            <PortalIcon start :path="mdiBookOpenPageVariantOutline" />
-            {{ $t("locality.linkGeoscienceLiterature") }}
-            <PortalIcon end :path="mdiOpenInNew" />
-          </UButton>
-        </template>
-        <template #tabs>
-          <DetailTabs :tabs="data?.tabs" />
-        </template>
-        <template #titleAppend>
-          <EditButton :id="route.params.id as string" module="locality" />
-        </template>
-      </HeaderDetail>
-    </template>
-    <template #drawer>
-      <SearchResultsDrawer
-        :page="page"
-        :results="similarLocalities"
-        :total-results="localitiesRes?.response.numFound ?? 0"
-        :search-route="
-          localePath({ path: '/locality', query: getQueryParams() })
-        "
-        :get-result-route="
-          (item) => localePath({ name: 'locality-id', params: { id: item.id } })
-        "
-        @page:next="page++"
-        @page:previous="page--"
-        @select="handleSelect"
-      >
-        <template #itemTitle="{ item: locality }">
-          <div class="font-medium text-wrap">
-            {{
-              $translate({ et: locality.locality, en: locality.locality_en })
-            }}
+      <div class="border-b border-portal-border bg-portal-background">
+        <div class="mx-auto w-full max-w-360 px-4 pt-5 pb-8 sm:px-6 lg:px-10">
+          <nav class="mb-5 flex flex-wrap items-center gap-2 text-[13px] text-portal-muted" :aria-label="$t('common.locality')">
+            <ULink :to="localePath('/')" class="text-portal-link no-underline hover:underline">
+              {{ $t("portal.common.home") }}
+            </ULink>
+            <span aria-hidden="true">/</span>
+            <ULink :to="localePath({ path: '/locality', query: getQueryParams() })" class="text-portal-link no-underline hover:underline">
+              {{ $t("common.locality") }}
+            </ULink>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page" class="text-portal-text">{{ title }}</span>
+          </nav>
+          <div class="flex flex-wrap items-end justify-between gap-6 border-l-[3px] border-portal-primary pl-5 sm:pl-7">
+            <div class="min-w-0">
+              <h1 class="m-0 text-[34px] leading-[1.1] font-semibold tracking-[-0.035em] text-portal-heading sm:text-[44px]">
+                <span class="align-baseline tracking-normal text-portal-link">{{ $t("common.locality") }}</span>&nbsp;<span>{{ title }}</span>
+              </h1>
+            </div>
+            <UButton
+              size="lg"
+              color="neutral"
+              variant="outline"
+              :ui="{ base: 'border-portal-border bg-portal-background text-portal-link hover:bg-portal-mint' }"
+              class="relative min-w-45 shrink-0 justify-center rounded-full px-6 py-3 text-center font-semibold transition-colors"
+              @click="$openEdit('locality', route.params.id as string)"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                class="absolute left-4 size-5"
+                aria-hidden="true"
+              ><path :d="mdiSquareEditOutline" fill="currentColor" /></svg>
+              <span class="block w-full text-center">{{ $t("common.linkToEdit") }}</span>
+            </UButton>
           </div>
-        </template>
-        <template #itemSubtitle="{ item: locality }">
-          <div v-if="locality.country_id" class="flex items-center">
-            <PortalIcon
-              start
-              size="small"
-              :path="mdiEarth"
-            />
-            <span class="text--secondary">
-              {{
-                $translate({
-                  et: locality.country,
-                  en: locality.country_en,
-                })
-              }}
-            </span>
-          </div>
-        </template>
-      </SearchResultsDrawer>
+        </div>
+      </div>
     </template>
     <NuxtPage v-bind="activeTabProps" />
   </TemplateDetail>

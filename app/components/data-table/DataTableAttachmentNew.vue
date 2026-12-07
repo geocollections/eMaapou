@@ -2,6 +2,7 @@
 import type { Image } from "../ImageBar.vue";
 
 type AttachmentImage = Image<undefined>;
+const props = withDefaults(defineProps<{ modern?: boolean }>(), { modern: false });
 const showOverlay = ref(false);
 const images = ref<AttachmentImage[]>([]);
 function openOverlay(image: AttachmentImage) {
@@ -15,7 +16,7 @@ const tableAttrs = useBaseDataTableAttrs();
 </script>
 
 <template>
-  <BaseDataTable v-bind="tableAttrs">
+  <BaseDataTable v-bind="tableAttrs" :modern="props.modern">
     <template #item.file="{ item }">
       <ThumbnailAttachment
         v-if="item"

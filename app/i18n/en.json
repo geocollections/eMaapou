@@ -207,6 +207,7 @@
     "relatedDrillcores": "Drillcores",
     "relatedFiles": "Files",
     "relatedImages": "Images",
+    "imagePreviewError": "Image previews could not be loaded.",
     "relatedStratotypes": "Stratotypes",
     "relatedTaxonOccurrences": "Taxon occurrences"
   },
@@ -1116,7 +1117,10 @@
     "institutions": "Institutions",
     "fossilGroup": "Fossil group",
     "search": "Search",
+    "imagePresence": "Image presence",
+    "anyImage": "Any",
     "hasImage": "With image",
+    "withoutImage": "Without image",
     "hasCoordinates": "With coordinates",
     "depth": "Depth",
     "sampleNumber": "Sample number",
@@ -1484,6 +1488,9 @@
       "noContent": "The article text is not available.",
       "untitled": "Untitled news",
       "readArticle": "Read article"
+    },
+    "localitySearch": {
+      "intro": "Explore geological localities, their names and countries, together with age and reference information."
     },
     "specimenSearch": {
       "intro": "Specimens are physical objects preserved in geological collections, such as fossils, rocks and minerals. Explore their catalogue records, identifications and collection localities, with stratigraphic information and photographs where available.",

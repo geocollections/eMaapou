@@ -1,4 +1,5 @@
 <script setup lang="ts">
+const props = withDefaults(defineProps<{ modern?: boolean }>(), { modern: false });
 const localePath = useLocalePath();
 const img = useImage();
 
@@ -32,6 +33,7 @@ const tableAttrs = useBaseDataTableAttrs();
 <template>
   <BaseDataTable
     v-bind="tableAttrs"
+    :modern="props.modern"
     :item-to="(item) => localePath({ name: 'sample-id', params: { id: item.id } })"
   >
     <template #item.id="{ item }">

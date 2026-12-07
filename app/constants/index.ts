@@ -172,7 +172,9 @@ export const LOCALITY: ResourceDefaults = {
   options: {
     page: 1,
     itemsPerPage: 25,
-    sortBy: [],
+    sortBy: [
+      { key: "references", order: "desc" },
+    ],
   },
 };
 

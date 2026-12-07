@@ -3,6 +3,7 @@ import type {
   GeomFilter,
   IdListFilter,
   RangeAltFilter,
+  RangeFilter,
   StringIdListFilter,
   TextListFilter,
 } from "~/composables/useFilter";
@@ -50,6 +51,11 @@ export const useLocalities = defineStore(
         alphaNumeric: true,
         lookup: "endswith",
       } as StringIdListFilter,
+      hasImage: {
+        value: [null, null],
+        type: "range",
+        fields: ["related_images"],
+      } as RangeFilter,
       geometry: {
         type: "geom",
         value: null,
@@ -65,6 +71,7 @@ export const useLocalities = defineStore(
     const routeQueryFiltersSchema = z.object({
       name: textParamParser,
       country: idParamParser(","),
+      hasImage: rangeParamParser,
       stratigraphyAge: rangeParamParser,
       reference: idParamParser(";"),
       geometry: geometryParamParser,
@@ -79,7 +86,9 @@ export const useLocalities = defineStore(
 
       options.value.page = params.page;
       options.value.itemsPerPage = params.itemsPerPage;
-      options.value.sortBy = params.sortBy;
+      options.value.sortBy = route.query.sortBy === undefined
+        ? [...LOCALITY.options.sortBy]
+        : params.sortBy;
 
       query.value = params.q;
 
@@ -92,6 +101,7 @@ export const useLocalities = defineStore(
       q: stringValueParser,
       name: stringArrayValueParser,
       country: idValueParser(","),
+      hasImage: rangeValueParser,
       reference: idValueParser(";"),
       stratigraphyAge: rangeValueParser,
       geometry: geometryValueParser,
@@ -106,6 +116,7 @@ export const useLocalities = defineStore(
         q: query.value,
         name: filters.value.name.value,
         country: filters.value.country.value,
+        hasImage: filters.value.hasImage.value,
         stratigraphyAge: filters.value.stratigraphyAge.value,
         reference: filters.value.reference.value,
         geometry: filters.value.geometry.value,

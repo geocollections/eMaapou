@@ -1,4 +1,6 @@
 <script setup lang="ts">
+const route = useRoute();
+const isEmbedded = useRouteBaseName()(route) === "locality-id";
 const {
   options,
   handleUpdate,
@@ -11,9 +13,10 @@ const {
 } = useDataTableGeoloogiaApi({
   initOptions: LOCALITY_REFERENCE.options,
   initHeaders: HEADERS_LOCALITY_REFERENCE,
+  syncQuery: !isEmbedded,
 });
-const route = useRoute();
-setStateFromQueryParams(route);
+if (!isEmbedded)
+  setStateFromQueryParams(route);
 
 const { data, status, refresh } = await useApiFetch<GeoloogiaListResponse>(`/localities/${route.params.id}/locality-references/`, {
   query: computed(() => ({
@@ -23,16 +26,18 @@ const { data, status, refresh } = await useApiFetch<GeoloogiaListResponse>(`/loc
     ordering: sortBy.value ?? "-reference__year",
     ...searchParams.value,
   })),
-  watch: false,
+  watch: isEmbedded ? undefined : false,
 });
 
-watch(() => route.fullPath, async (toPath, fromPath) => {
-  if (toPath === fromPath)
-    return;
+if (!isEmbedded) {
+  watch(() => route.fullPath, async (toPath, fromPath) => {
+    if (toPath === fromPath)
+      return;
 
-  setStateFromQueryParams(route);
-  await refresh();
-});
+    setStateFromQueryParams(route);
+    await refresh();
+  });
+}
 
 const { exportData } = useExportApi(`/localities/${route.params.id}/locality-references/`, {
   totalRows: computed(() => data.value?.count ?? 0),
@@ -48,6 +53,7 @@ const { exportData } = useExportApi(`/localities/${route.params.id}/locality-ref
 
 <template>
   <DataTableLocalityReference
+    :modern="isEmbedded"
     :items="data?.results ?? []"
     :count="data?.count ?? 0"
     :options="options"
