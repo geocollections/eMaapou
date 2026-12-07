@@ -1188,7 +1188,7 @@ export const HEADERS_LOCALITY: Headers = {
     id: {
       title: "locality.id",
       value: "id",
-      show: false,
+      show: true,
       apiFieldValue: "id_l",
       sortField: ["id_l"],
       ...narrowColumn,
@@ -1218,7 +1218,7 @@ export const HEADERS_LOCALITY: Headers = {
     coordinates: {
       title: "locality.coordinates",
       value: "coordinates",
-      show: true,
+      show: false,
       sortable: false,
       ...numberFieldProps,
       ...wideColumn,
@@ -1236,7 +1236,7 @@ export const HEADERS_LOCALITY: Headers = {
       title: "locality.relatedReferences",
       value: "references",
       show: true,
-      sortable: false,
+      sortable: true,
       apiFieldValue: "related_references",
       sortField: ["related_references"],
       ...numberFieldProps,
@@ -1290,10 +1290,9 @@ export const HEADERS_LOCALITY: Headers = {
     images: {
       title: "locality.relatedImages",
       value: "images",
-      show: false,
+      show: true,
       apiFieldValue: "related_images",
       sortField: ["related_images"],
-      ...numberFieldProps,
       ...narrowColumn,
     },
     stratotypes: {
