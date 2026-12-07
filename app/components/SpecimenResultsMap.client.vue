@@ -8,7 +8,18 @@ import "@geoman-io/leaflet-geoman-free/dist/leaflet-geoman.css";
 import "leaflet.fullscreen";
 import "leaflet.fullscreen/dist/Control.FullScreen.css";
 
-const props = defineProps<{ locations: MapLocation[]; query: string; filters: (string | Record<string, string>)[]; label: string; loading?: boolean; error?: boolean; geometry?: any | null }>();
+const props = withDefaults(defineProps<{
+  locations: MapLocation[];
+  query: string;
+  filters: (string | Record<string, string>)[];
+  label: string;
+  loading?: boolean;
+  error?: boolean;
+  geometry?: any | null;
+  recordType?: "specimen" | "locality";
+}>(), {
+  recordType: "specimen",
+});
 const emit = defineEmits<{ "update:geometry": [geometry: any | null]; "retry": [] }>();
 const { locale, t } = useI18n();
 let map: L.Map | undefined;
@@ -112,10 +123,18 @@ const popupTarget = shallowRef<HTMLElement>();
 const pointPage = ref(1);
 let markers: L.LayerGroup | undefined;
 let locationPopup: L.Popup | undefined;
+interface MapPointRecord {
+  id: string | number;
+  specimen_full_name?: string;
+  taxon?: string;
+  locality_id?: string | number;
+  locality?: string;
+  locality_en?: string;
+}
 const { data: pointData, status: pointStatus, refresh: refreshRecords } = await useSolrFetch<{
-  response: { numFound: number; docs: { id: string; specimen_full_name: string; taxon?: string; locality_id?: string | number; locality?: string; locality_en?: string }[] };
-}>("/specimen", {
-  key: `specimen-map-records-${useId()}`,
+  response: { numFound: number; docs: MapPointRecord[] };
+}>(props.recordType === "locality" ? "/locality" : "/specimen", {
+  key: `${props.recordType}-map-records-${useId()}`,
   query: computed(() => ({
     json: {
       query: props.query,
@@ -123,7 +142,9 @@ const { data: pointData, status: pointStatus, refresh: refreshRecords } = await 
       limit: 25,
       offset: (pointPage.value - 1) * 25,
       sort: "id_l asc",
-      fields: "id,specimen_full_name,taxon,locality_id,locality,locality_en",
+      fields: props.recordType === "locality"
+        ? "id,locality,locality_en"
+        : "id,specimen_full_name,taxon,locality_id,locality,locality_en",
     },
   })),
   immediate: false,
@@ -155,6 +176,19 @@ function locationName({ name, nameEn }: Pick<MapLocation, "name" | "nameEn">) {
     ? name || nameEn
     : nameEn || name;
   return nameInLocale || t("portal.specimenMap.location");
+}
+function pointRecordName(item: MapPointRecord) {
+  if (props.recordType === "locality") {
+    const localizedName = locale.value === "et" ? item.locality : item.locality_en;
+    return localizedName || item.locality || item.locality_en || String(item.id);
+  }
+  return item.specimen_full_name || String(item.id);
+}
+function pointRecordTo(item: MapPointRecord) {
+  return localePath({
+    name: props.recordType === "locality" ? "locality-id" : "specimen-id",
+    params: { id: item.id },
+  });
 }
 function markerRadius(count: number) {
   if (count <= 10)
@@ -445,17 +479,17 @@ onBeforeUnmount(() => map?.remove());
             class="grid gap-0.5"
           >
             <ULink
-              :to="localePath({ name: 'specimen-id', params: { id: item.id } })"
+              :to="pointRecordTo(item)"
               class="specimen-map-records__item"
             >
               <div class="specimen-map-records__label">
-                <span>{{ item.specimen_full_name || item.id }}</span>
-                <span v-if="item.taxon">{{ item.taxon }}</span>
+                <span>{{ pointRecordName(item) }}</span>
+                <span v-if="props.recordType === 'specimen' && item.taxon">{{ item.taxon }}</span>
               </div>
               <UIcon name="i-lucide-arrow-right" class="specimen-map-records__arrow" />
             </ULink>
             <ULink
-              v-if="item.locality_id && !selectedLocation.localityId"
+              v-if="props.recordType === 'specimen' && item.locality_id && !selectedLocation.localityId"
               :to="localePath({ name: 'locality-id', params: { id: item.locality_id } })"
               class="header-focus mx-2 mb-1 w-fit text-xs text-portal-link! underline underline-offset-2"
             >
