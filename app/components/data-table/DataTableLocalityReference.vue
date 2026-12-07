@@ -1,9 +1,10 @@
 <script setup lang="ts">
+const props = withDefaults(defineProps<{ modern?: boolean }>(), { modern: false });
 const tableAttrs = useBaseDataTableAttrs();
 </script>
 
 <template>
-  <BaseDataTable v-bind="tableAttrs">
+  <BaseDataTable v-bind="tableAttrs" :modern="props.modern">
     <template #item.reference="{ item }">
       <BaseLinkExternal
         v-if="item.reference"
