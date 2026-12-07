@@ -212,6 +212,7 @@
     "relatedDrillcores": "Puursüdamikud",
     "relatedFiles": "Failid",
     "relatedImages": "Pildid",
+    "imagePreviewError": "Piltide eelvaadete laadimine ebaõnnestus.",
     "relatedStratotypes": "Stratotüübid",
     "relatedTaxonOccurrences": "Taksoni viited"
   },
@@ -1121,7 +1122,10 @@
     "institutions": "Asutused",
     "fossilGroup": "Fossiilirühm",
     "search": "Otsi",
+    "imagePresence": "Pildi olemasolu",
+    "anyImage": "Kõik",
     "hasImage": "Koos pildiga",
+    "withoutImage": "Pildita",
     "hasCoordinates": "Koos koordinaatidega",
     "depth": "Sügavus",
     "sampleNumber": "Proovi number",
@@ -1484,6 +1488,9 @@
       "noContent": "Uudise tekst ei ole saadaval.",
       "untitled": "Pealkirjata uudis",
       "readArticle": "Loe uudist"
+    },
+    "localitySearch": {
+      "intro": "Sirvi geoloogilisi leiukohti, nende nimesid ja riike ning stratigraafilisi vanusi ja viiteid."
     },
     "specimenSearch": {
       "intro": "Eksemplarid on geoloogilistes kogudes säilitatavad füüsilised objektid, näiteks fossiilid, kivimid ja mineraalid. Siit leiad nende kataloogikirjed, määrangud ja leiukohad ning olemasolu korral stratigraafilise teabe ja fotod.",

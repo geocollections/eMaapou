@@ -9,6 +9,7 @@ const props = withDefaults(defineProps<{
   perPage?: number;
   primary?: string;
   showFilter?: boolean;
+  initiallyOpen?: boolean;
   queryFunction: ({
     query,
     pagination,
@@ -23,6 +24,7 @@ const props = withDefaults(defineProps<{
   perPage: 8,
   primary: "name",
   showFilter: true,
+  initiallyOpen: false,
 });
 
 const emit = defineEmits<{
@@ -135,7 +137,7 @@ function refreshSuggestions() {
 }
 
 const input = ref();
-const open = ref(false);
+const open = ref(props.initiallyOpen);
 const isFirstOpen = ref(true);
 useFilterFocus(open, input);
 watch(open, async (value) => {
@@ -143,7 +145,7 @@ watch(open, async (value) => {
     return;
   await refresh();
   isFirstOpen.value = false;
-});
+}, { immediate: true });
 </script>
 
 <template>
