@@ -12,70 +12,36 @@ const emit = defineEmits<{
   "update:modelValue": [value: any | null];
 }>();
 
-const show = ref(false);
-
-function handleOpen() {
-  show.value = !show.value;
-}
-function handleRemove() {
-  emit("update:modelValue", null);
-}
+const { t } = useI18n();
+const open = ref(false);
 const valueString = computed(() => {
   return `${props.modelValue?.geometry.type} ${props.modelValue?.geometry.coordinates}`;
 });
+
+function handleRemove() {
+  emit("update:modelValue", null);
+}
 </script>
 
 <template>
-  <VExpansionPanel
-    bg-color="transparent"
-    elevation="0"
-    :rounded="0"
-    style="background-color: transparent"
-    @group:selected="handleOpen"
+  <PortalFilterSection
+    v-model:open="open"
+    :title="t('filters.map')"
+    :selected-count="modelValue !== null ? 1 : 0"
   >
-    <VExpansionPanelTitle
-      class="py-1 pl-4 pr-1 font-weight-medium"
-      style="min-height: 40px"
-    >
-      {{ $t("filters.map") }}
-    </VExpansionPanelTitle>
-    <div
-      v-if="modelValue !== null"
-      class="bg-white"
-    >
-      <div class="d-flex selected-item py-1 px-2">
-        <span>
-          <input
-            type="checkbox"
-            class="checkbox"
-            checked
-            @click.prevent.stop="handleRemove"
-          >
-        </span>
-        <span
-          class="align-self-center pl-2 text-body-2 font-weight-medium text-truncate"
-        >
-          {{ valueString }}
-        </span>
-      </div>
-    </div>
-    <VExpansionPanelText>
-      <div class="pa-0">
-        <MapSearch
-          :model-value="modelValue"
-          @update:model-value="$emit('update:modelValue', $event)"
-        />
-      </div>
-    </VExpansionPanelText>
-  </VExpansionPanel>
+    <template #selection>
+      <PortalFilterChoice
+        v-if="modelValue !== null"
+        :label="valueString"
+        :selected="true"
+        @select="handleRemove"
+      />
+    </template>
+    <ClientOnly>
+      <MapSearch
+        :model-value="modelValue"
+        @update:model-value="emit('update:modelValue', $event)"
+      />
+    </ClientOnly>
+  </PortalFilterSection>
 </template>
-
-<style scoped>
-:deep(.v-expansion-panel-text__wrapper) {
-  padding: 0px;
-}
-
-.checkbox {
-  accent-color: var(--v-accent-base);
-}
-</style>
