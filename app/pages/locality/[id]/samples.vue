@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { FIELDS_SOLR_SAMPLE } from "~/constants";
 
+const route = useRoute();
+const isEmbedded = useRouteBaseName()(route) === "locality-id";
 const {
   options,
   solrQuery,
@@ -13,9 +15,10 @@ const {
 } = useDataTable({
   initOptions: SAMPLE.options,
   initHeaders: HEADERS_SAMPLE,
+  syncQuery: !isEmbedded,
 });
-const route = useRoute();
-setStateFromQueryParams(route);
+if (!isEmbedded)
+  setStateFromQueryParams(route);
 
 const { data, status, refresh } = await useSolrFetch<{
   response: { numFound: number; docs: any[] };
@@ -30,16 +33,18 @@ const { data, status, refresh } = await useSolrFetch<{
       fields: FIELDS_SOLR_SAMPLE,
     },
   })),
-  watch: false,
+  watch: isEmbedded ? undefined : false,
 });
 
-watch(() => route.fullPath, async (toPath, fromPath) => {
-  if (toPath === fromPath)
-    return;
+if (!isEmbedded) {
+  watch(() => route.fullPath, async (toPath, fromPath) => {
+    if (toPath === fromPath)
+      return;
 
-  setStateFromQueryParams(route);
-  await refresh();
-});
+    setStateFromQueryParams(route);
+    await refresh();
+  });
+}
 
 const { exportData } = useExportSolr("/sample", {
   totalRows: computed(() => data.value?.response.numFound ?? 0),
@@ -56,6 +61,7 @@ const sampleImageFunction = useSampleImageFunction();
 
 <template>
   <DataTableSample
+    :modern="isEmbedded"
     :items="data?.response.docs ?? []"
     :count="data?.response.numFound ?? 0"
     :options="options"

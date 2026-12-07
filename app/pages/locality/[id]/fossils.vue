@@ -1,4 +1,6 @@
 <script setup lang="ts">
+const route = useRoute();
+const isEmbedded = useRouteBaseName()(route) === "locality-id";
 const {
   options,
   solrQuery,
@@ -11,9 +13,10 @@ const {
 } = useDataTable({
   initOptions: FOSSILS.options,
   initHeaders: HEADERS_FOSSIL,
+  syncQuery: !isEmbedded,
 });
-const route = useRoute();
-setStateFromQueryParams(route);
+if (!isEmbedded)
+  setStateFromQueryParams(route);
 
 const { data, status, refresh } = await useSolrFetch<{
   response: { numFound: number; docs: any[] };
@@ -28,16 +31,18 @@ const { data, status, refresh } = await useSolrFetch<{
         solrSort.value ?? "fossil_group ASC,taxon ASC",
     },
   })),
-  watch: false,
+  watch: isEmbedded ? undefined : false,
 });
 
-watch(() => route.fullPath, async (toPath, fromPath) => {
-  if (toPath === fromPath)
-    return;
+if (!isEmbedded) {
+  watch(() => route.fullPath, async (toPath, fromPath) => {
+    if (toPath === fromPath)
+      return;
 
-  setStateFromQueryParams(route);
-  await refresh();
-});
+    setStateFromQueryParams(route);
+    await refresh();
+  });
+}
 
 const { exportData } = useExportSolr("/taxon_search", {
   totalRows: computed(() => data.value?.response.numFound ?? 0),
@@ -54,6 +59,7 @@ const { exportData } = useExportSolr("/taxon_search", {
 
 <template>
   <DataTableFossil
+    :modern="isEmbedded"
     :items="data?.response.docs ?? []"
     :count="data?.response.numFound ?? 0"
     :options="options"

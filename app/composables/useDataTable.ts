@@ -2,7 +2,7 @@ import type { LocationQueryRaw, RouteLocation } from "vue-router";
 import type { DataTableOptions, Headers, SortItem } from "~/constants";
 import { z } from "zod";
 
-export function useDataTable({ initOptions, initHeaders, initQuery = ref(""), overrideInternalSearch = false }: { initOptions: DataTableOptions; initHeaders: Headers; initQuery?: Ref<string>; overrideInternalSearch?: boolean }) {
+export function useDataTable({ initOptions, initHeaders, initQuery = ref(""), overrideInternalSearch = false, syncQuery = true }: { initOptions: DataTableOptions; initHeaders: Headers; initQuery?: Ref<string>; overrideInternalSearch?: boolean; syncQuery?: boolean }) {
   const options = ref(initOptions);
 
   const { headers, handleHeadersReset, handleHeadersChange, addHeaders } = useHeaders(initHeaders);
@@ -89,14 +89,16 @@ export function useDataTable({ initOptions, initHeaders, initQuery = ref(""), ov
       query.value = tableState.search;
     }
 
-    setQueryParamsFromState();
+    if (syncQuery)
+      setQueryParamsFromState();
   }
 
   function reset() {
     query.value = "";
     options.value.page = 1;
 
-    setQueryParamsFromState();
+    if (syncQuery)
+      setQueryParamsFromState();
   }
 
   function getQueryParams() {
@@ -142,7 +144,7 @@ export function useDataTable({ initOptions, initHeaders, initQuery = ref(""), ov
   };
 }
 
-export function useDataTableGeoloogiaApi({ initOptions, initHeaders }: { initOptions: DataTableOptions; initHeaders: Headers }) {
+export function useDataTableGeoloogiaApi({ initOptions, initHeaders, syncQuery = true }: { initOptions: DataTableOptions; initHeaders: Headers; syncQuery?: boolean }) {
   const options = ref(initOptions);
 
   const { headers, handleHeadersReset, handleHeadersChange, addHeaders } = useHeaders(initHeaders);
@@ -226,13 +228,15 @@ export function useDataTableGeoloogiaApi({ initOptions, initHeaders }: { initOpt
   function handleUpdate(tableState: { options: DataTableOptions; search: string }) {
     options.value = tableState.options;
     query.value = tableState.search;
-    setQueryParamsFromState();
+    if (syncQuery)
+      setQueryParamsFromState();
   }
 
   function reset() {
     query.value = "";
     options.value.page = 1;
-    setQueryParamsFromState();
+    if (syncQuery)
+      setQueryParamsFromState();
   }
 
   function getQueryParams() {

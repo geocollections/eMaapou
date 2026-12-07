@@ -1,5 +1,6 @@
 <script setup lang="ts">
 const route = useRoute();
+const isEmbedded = useRouteBaseName()(route) === "locality-id";
 const {
   options,
   handleUpdate,
@@ -12,8 +13,10 @@ const {
 } = useDataTableGeoloogiaApi({
   initOptions: SYNONYM.options,
   initHeaders: HEADERS_LOCALITY_SYNONYM,
+  syncQuery: !isEmbedded,
 });
-setStateFromQueryParams(route);
+if (!isEmbedded)
+  setStateFromQueryParams(route);
 
 const { data, status, refresh } = await useApiFetch<GeoloogiaListResponse>(`/localities/${route.params.id}/locality-synonyms/`, {
   query: computed(() => ({
@@ -23,16 +26,18 @@ const { data, status, refresh } = await useApiFetch<GeoloogiaListResponse>(`/loc
     ordering: sortBy.value,
     ...searchParams.value,
   })),
-  watch: false,
+  watch: isEmbedded ? undefined : false,
 });
 
-watch(() => route.fullPath, async (toPath, fromPath) => {
-  if (toPath === fromPath)
-    return;
+if (!isEmbedded) {
+  watch(() => route.fullPath, async (toPath, fromPath) => {
+    if (toPath === fromPath)
+      return;
 
-  setStateFromQueryParams(route);
-  await refresh();
-});
+    setStateFromQueryParams(route);
+    await refresh();
+  });
+}
 
 const { exportData } = useExportApi(`/localities/${route.params.id}/locality-synonyms/`, {
   totalRows: computed(() => data.value?.count ?? 0),
@@ -48,6 +53,7 @@ const { exportData } = useExportApi(`/localities/${route.params.id}/locality-syn
 
 <template>
   <DataTableSynonym
+    :modern="isEmbedded"
     :items="data?.results ?? []"
     :count="data?.count ?? 0"
     :options="options"

@@ -6,15 +6,18 @@ const props = defineProps<{
   drillcore: number;
 }>();
 
+const route = useRoute();
+const isEmbedded = useRouteBaseName()(route) === "locality-id";
 const { options, handleUpdate, searchParams, setStateFromQueryParams } = useDataTableGeoloogiaApi({
   initOptions: ATTACHMENT_LINK.options,
   initHeaders: HEADERS_ATTACHMENT,
+  syncQuery: !isEmbedded,
 });
 
 const { page: otherDrillcoreBoxPage } = storeToRefs(useDrillcoreBoxPosition());
 
-const route = useRoute();
-setStateFromQueryParams(route);
+if (!isEmbedded)
+  setStateFromQueryParams(route);
 
 const { data, status, refresh } = await useApiFetch<GeoloogiaListResponse<DrillcoreBox>>(`/drillcores/${props.drillcore}/drillcore-boxes/`, {
   query: computed(() => ({
@@ -41,16 +44,18 @@ const { data, status, refresh } = await useApiFetch<GeoloogiaListResponse<Drillc
     ].join(","),
     search: searchParams.value?.search,
   })),
-  watch: false,
+  watch: isEmbedded ? undefined : false,
 });
 
-watch(() => route.fullPath, async (toPath, fromPath) => {
-  if (toPath === fromPath)
-    return;
+if (!isEmbedded) {
+  watch(() => route.fullPath, async (toPath, fromPath) => {
+    if (toPath === fromPath)
+      return;
 
-  setStateFromQueryParams(route);
-  await refresh();
-});
+    setStateFromQueryParams(route);
+    await refresh();
+  });
+}
 
 function handleClick(_box: DrillcoreBox, position: number) {
   otherDrillcoreBoxPage.value = Math.floor(position / 10) + 1;
