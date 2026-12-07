@@ -7,11 +7,13 @@ const props = withDefaults(
     hideDepth?: boolean;
     hideLocality?: boolean;
     hideSample?: boolean;
+    modern?: boolean;
   }>(),
   {
     hideDepth: false,
     hideLocality: false,
     hideSample: false,
+    modern: false,
   },
 );
 
@@ -34,6 +36,7 @@ const filteredHeaders = computed(() => {
   <BaseDataTable
     v-bind="attrs"
     :headers="filteredHeaders"
+    :modern="props.modern"
     :item-to="(item) => localePath({ name: 'analysis-id', params: { id: item.id } })"
   >
     <template #item.id="{ item }">
