@@ -20,6 +20,7 @@ const props = withDefaults(defineProps<
     exportTypes?: ExportType[];
     itemTo?: (item: any) => string;
     externalTo?: boolean;
+    modern?: boolean;
   }
 >(), {
   showSearch: true,
@@ -28,6 +29,7 @@ const props = withDefaults(defineProps<
   singleExpand: false,
   dynamicHeaders: true,
   externalTo: false,
+  modern: false,
 });
 
 const emit = defineEmits<
@@ -111,6 +113,9 @@ function handleHeadersChange(e: any) {
 }
 
 onMounted(() => {
+  if (props.modern)
+    return;
+
   tableElement.value = table.value?.querySelector("table") ?? null;
   nextTick(() => {
     topOptionsHeight.value
@@ -162,7 +167,33 @@ onMounted(() => {
 </script>
 
 <template>
-  <div ref="table">
+  <PortalDataTable
+    v-if="modern"
+    :items="props.items"
+    :headers="props.headers"
+    :options="props.options"
+    :count="props.count"
+    :is-loading="props.isLoading"
+    :show-search="props.showSearch"
+    :only-table="props.onlyTable"
+    :expandable="props.expandable"
+    :dynamic-headers="props.dynamicHeaders"
+    :export-func="props.exportFunc"
+    :export-types="props.exportTypes"
+    :item-to="props.itemTo"
+    :external-to="props.externalTo"
+    :modern="modern"
+    :mobile-cards="modern"
+    @update="emit('update', $event)"
+    @reset:headers="emit('reset:headers')"
+    @change:headers="emit('change:headers', $event)"
+    @click:row="emit('click:row', $event)"
+  >
+    <template v-for="(_, slotName) in $slots" #[slotName]="slotProps">
+      <slot :name="slotName" v-bind="slotProps" />
+    </template>
+  </PortalDataTable>
+  <div v-else ref="table">
     <VDataTableServer
       id="table"
       v-model:expanded="expanded"
