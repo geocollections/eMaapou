@@ -1493,6 +1493,12 @@
       "readArticle": "Loe uudist"
     },
     "localitySearch": {
+      "nameHint": "Eralda mitu nime komaga.",
+      "youngest": "Noorim (Ma)",
+      "oldest": "Vanim (Ma)",
+      "ageHint": "Miljonit aastat tagasi (0–{max}). Kumbki piir võib jääda tühjaks.",
+      "ageBounds": "Sisesta arv vahemikus 0–{max} Ma.",
+      "ageOrder": "Vanim vanus peab olema noorima vanusega võrdne või sellest suurem.",
       "title": "Leiukohtade pildid",
       "record": "Vaata leiukohta",
       "note": "Foto suurendamiseks vali pilt. Leiukoha kirje avamiseks vali selle nimi.",

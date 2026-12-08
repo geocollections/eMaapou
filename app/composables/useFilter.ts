@@ -12,6 +12,7 @@ export type FilterKind
     | "geom"
     | "boolean"
     | "range"
+    | "ageOverlap"
     | "rangeAlt"
     | "parameter"
     | "dateList"
@@ -55,6 +56,10 @@ export type RangeFilter = Omit<BaseFilter, "value"> & {
   type: "range";
   value: [null | number, null | number];
 };
+export type AgeOverlapFilter = Omit<BaseFilter, "value"> & {
+  type: "ageOverlap";
+  value: [null | number, null | number];
+};
 export type RangeAltFilter = Omit<BaseFilter, "value"> & {
   type: "rangeAlt";
   value: [null | number, null | number];
@@ -86,6 +91,7 @@ export type FilterUnion
     | GeomFilter
     | RangeFilter
     | BooleanFilter
+    | AgeOverlapFilter
     | RangeAltFilter
     | DateListFilter
     | DateFilter
@@ -162,6 +168,7 @@ function isValidFilter(filter: FilterUnion): boolean {
       return filter.value.some(value => value !== null);
     case "range":
       return filter.value.some(value => value !== null);
+    case "ageOverlap":
     case "rangeAlt":
       return filter.value.some(value => value !== null);
     case "geom": {
@@ -240,6 +247,17 @@ function getSolrFilter(filter: FilterUnion) {
             .join(" OR ");
         })
         .join(" OR ");
+    }
+    case "ageOverlap": {
+      const [youngest, oldest] = filter.value;
+      return [
+        youngest === null
+          ? null
+          : `${filter.fields[0]}:[${youngest} TO *]`,
+        oldest === null
+          ? null
+          : `${filter.fields[1]}:[* TO ${oldest}]`,
+      ].filter(Boolean).join(" AND ");
     }
     case "rangeAlt": {
       return filter.value

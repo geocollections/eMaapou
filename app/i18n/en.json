@@ -1493,6 +1493,12 @@
       "readArticle": "Read article"
     },
     "localitySearch": {
+      "nameHint": "Separate multiple names with commas.",
+      "youngest": "Youngest (Ma)",
+      "oldest": "Oldest (Ma)",
+      "ageHint": "Millions of years ago (0–{max}). Either limit can be left blank.",
+      "ageBounds": "Enter a number from 0 to {max} Ma.",
+      "ageOrder": "The oldest age must be equal to or greater than the youngest age.",
       "title": "Locality images",
       "record": "View locality",
       "note": "Enlarge a photograph or select the locality name to explore its record.",
