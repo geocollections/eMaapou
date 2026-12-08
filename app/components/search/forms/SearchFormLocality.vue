@@ -2,15 +2,16 @@
 import type { ComponentExposed } from "vue-component-type-helpers";
 import { FilterInputAutocomplete } from "#components";
 
+defineProps<{ imageView?: boolean }>();
+
 const emit = defineEmits<{
   update: [];
   reset: [];
   submit: [];
 }>();
 
-const { t } = useI18n();
 const localitiesStore = useLocalities();
-const { filters, query, solrQuery, solrFilters } = storeToRefs(localitiesStore);
+const { filters, hasGraphs, query, solrQuery, solrFilters } = storeToRefs(localitiesStore);
 
 const { suggest: suggestCountry, hydrate: hydrateCountry } = useAutocomplete(
   "/locality",
@@ -32,29 +33,6 @@ const { suggest: suggestReference, hydrate: hydrateReference }
 
 const filterCountry = ref<ComponentExposed<typeof FilterInputAutocomplete>>();
 const filterReferences = ref<ComponentExposed<typeof FilterInputAutocomplete>>();
-const imagePresence = computed(() => {
-  const [minimum, maximum] = filters.value.hasImage.value;
-  if (minimum === 0 && maximum === 0)
-    return "without";
-  return minimum !== null
-    ? "with"
-    : "all";
-});
-const imagePresenceOptions = computed(() => [
-  {
-    label: t("filters.anyImage"),
-    value: "all",
-  },
-  {
-    label: t("filters.hasImage"),
-    value: "with",
-  },
-  {
-    label: t("filters.withoutImage"),
-    value: "without",
-  },
-]);
-
 const suggestionRefreshMap = computed(() => ({
   country: filterCountry.value?.refreshSuggestions,
   reference: filterReferences.value?.refreshSuggestions,
@@ -75,12 +53,10 @@ function handleSubmit() {
     emit("submit");
   });
 }
-function handleImagePresenceUpdate(value: string) {
-  filters.value.hasImage.value = value === "with"
+function handleHasImageUpdate(checked: boolean) {
+  filters.value.hasImage.value = checked
     ? [1, null]
-    : value === "without"
-      ? [0, 0]
-      : [null, null];
+    : [null, null];
   handleUpdate();
 }
 </script>
@@ -102,19 +78,22 @@ function handleImagePresenceUpdate(value: string) {
         :ui="{ base: 'min-h-11 rounded-portal-control ring-portal-border' }"
       />
     </UFormField>
+    <UCheckbox
+      :disabled="imageView"
+      :model-value="imageView || (filters.hasImage.value[0] ?? 0) > 0"
+      :label="$t('filters.hasImage')"
+      class="px-1 py-1.5"
+      @update:model-value="handleHasImageUpdate(!!$event)"
+    />
+    <UCheckbox
+      v-model="hasGraphs"
+      :label="$t('filters.hasGraphs')"
+      class="px-1 py-1.5"
+      @update:model-value="handleUpdate()"
+    />
     <p class="portal-filter-hint">
       {{ $t('portal.common.filtersApplyImmediately') }}
     </p>
-    <UFormField :label="$t('filters.imagePresence')">
-      <USelect
-        :model-value="imagePresence"
-        :items="imagePresenceOptions"
-        color="neutral"
-        class="w-full"
-        :ui="{ base: 'portal-field-control', content: 'z-[1500]' }"
-        @update:model-value="handleImagePresenceUpdate"
-      />
-    </UFormField>
     <USeparator />
     <div class="portal-filter-list">
       <FilterInputText
