@@ -52,8 +52,14 @@ const { exportData } = useExportApi(`/localities/${route.params.id}/locality-syn
 </script>
 
 <template>
+  <PortalLoadError
+    v-if="status === 'error'"
+    :message="$t('portal.specimenSearch.failed')"
+    @retry="refresh()"
+  />
   <DataTableSynonym
-    :modern="isEmbedded"
+    v-else
+    modern
     :items="data?.results ?? []"
     :count="data?.count ?? 0"
     :options="options"

@@ -59,8 +59,14 @@ const { exportData } = useExportSolr("/specimen", {
 </script>
 
 <template>
+  <PortalLoadError
+    v-if="status === 'error'"
+    :message="$t('portal.specimenSearch.failed')"
+    @retry="refresh()"
+  />
   <DataTableSpecimen
-    :modern="isEmbedded"
+    v-else
+    modern
     :items="data?.response.docs ?? []"
     :count="data?.response.numFound ?? 0"
     :options="options"

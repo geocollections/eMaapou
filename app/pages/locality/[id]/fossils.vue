@@ -58,8 +58,14 @@ const { exportData } = useExportSolr("/taxon_search", {
 </script>
 
 <template>
+  <PortalLoadError
+    v-if="status === 'error'"
+    :message="$t('portal.specimenSearch.failed')"
+    @retry="refresh()"
+  />
   <DataTableFossil
-    :modern="isEmbedded"
+    v-else
+    modern
     :items="data?.response.docs ?? []"
     :count="data?.response.numFound ?? 0"
     :options="options"
