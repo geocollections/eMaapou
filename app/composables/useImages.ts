@@ -45,15 +45,19 @@ export function useImages<IT, T>(imageFunc: ImageFunc<IT, T>) {
       return;
 
     loading.value = true;
-    const { images: newImages, total: totalImages, hasNext } = await imageFunc({ item, page: page.value, rows: rows.value });
-    page.value += 1;
-    images.value = [
-      ...images.value,
-      ...newImages,
-    ];
-    total.value = totalImages;
-    finished.value = !hasNext;
-    loading.value = false;
+    try {
+      const { images: newImages, total: totalImages, hasNext } = await imageFunc({ item, page: page.value, rows: rows.value });
+      page.value += 1;
+      images.value = [
+        ...images.value,
+        ...newImages,
+      ];
+      total.value = totalImages;
+      finished.value = !hasNext;
+    }
+    finally {
+      loading.value = false;
+    }
   }
 
   function reset() {
