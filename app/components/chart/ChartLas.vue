@@ -12,7 +12,7 @@ import {
 import { use } from "echarts/core";
 import { CanvasRenderer, SVGRenderer } from "echarts/renderers";
 import VChart from "vue-echarts";
-import { useDisplay } from "vuetify";
+
 import {
   DATAZOOM_Y_SLIDER_LEFT,
   DATAZOOM_Y_SLIDER_LEFT_SMALL,
@@ -53,7 +53,7 @@ use([
   LegendComponent,
 ]);
 
-const display = useDisplay();
+const smallScreen = useMediaQuery("(max-width: 599px)");
 const { renderer } = storeToRefs(useSettings());
 
 const state = reactive({
@@ -62,18 +62,18 @@ const state = reactive({
     title: {
       text: "Chart title",
       left: "center",
-      top: display.xs.value ? TITLE_TOP_SMALL : TITLE_TOP,
+      top: smallScreen.value ? TITLE_TOP_SMALL : TITLE_TOP,
       textStyle: {
-        fontSize: display.xs.value ? TITLE_FONT_SIZE_SMALL : TITLE_FONT_SIZE,
+        fontSize: smallScreen.value ? TITLE_FONT_SIZE_SMALL : TITLE_FONT_SIZE,
       },
     },
     grid: {
       show: true,
       top: GRID_TOP,
       bottom: GRID_BOTTOM,
-      left: display.xs.value ? GRID_LEFT_SMALL : GRID_LEFT,
+      left: smallScreen.value ? GRID_LEFT_SMALL : GRID_LEFT,
       containLabel: true,
-      width: display.xs.value ? GRID_WIDTH_SMALL : GRID_WIDTH,
+      width: smallScreen.value ? GRID_WIDTH_SMALL : GRID_WIDTH,
     },
     tooltip: {
       trigger: "axis",
@@ -111,7 +111,7 @@ const state = reactive({
         type: "slider",
         show: true,
         yAxisIndex: 0,
-        left: display.xs.value
+        left: smallScreen.value
           ? DATAZOOM_Y_SLIDER_LEFT_SMALL
           : DATAZOOM_Y_SLIDER_LEFT,
         filterMode: "filter",
@@ -260,7 +260,7 @@ function updateChartDimensions(isSmallChart: boolean) {
   };
 }
 watch(
-  () => display.xs.value,
+  () => smallScreen.value,
   (newVal) => {
     updateChartDimensions(newVal);
   },
@@ -276,7 +276,7 @@ watch(
     />
     <ClientOnly>
       <VChart
-        class="chart"
+        class="h-[95vh] min-h-150 max-h-500"
         autoresize
         :init-options="initOptions"
         :option="state.option"
@@ -284,11 +284,3 @@ watch(
     </ClientOnly>
   </div>
 </template>
-
-<style scoped>
-.chart {
-  height: 95vh;
-  min-height: 600px;
-  max-height: 2000px;
-}
-</style>

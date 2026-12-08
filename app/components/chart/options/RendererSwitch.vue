@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Renderer } from "~/types/enums";
+import { Renderer } from "~/types/enums";
 
 defineProps<{ renderer: Renderer }>();
 
@@ -9,32 +9,21 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <div>
-    <div class="text-caption" v-text="$t('common.render')" />
-    <VBtnToggle
-      density="compact"
-      color="accent"
-      :model-value="renderer"
-      @update:model-value="emit('update', $event)"
+  <div
+    role="group"
+    :aria-label="$t('common.render')"
+    class="flex items-center gap-1"
+  >
+    <span class="mr-2 text-sm text-portal-muted">{{ $t('common.render') }}</span>
+    <UButton
+      v-for="mode in [Renderer.Canvas, Renderer.Svg]"
+      :key="mode"
+      size="sm"
+      :variant="renderer === mode ? 'soft' : 'outline'"
+      :aria-pressed="renderer === mode"
+      @click="emit('update', mode)"
     >
-      <VBtn
-        width="65"
-        size="small"
-        class="text-none montserrat"
-        :variant="renderer !== 'canvas' ? 'outlined' : undefined"
-        value="canvas"
-      >
-        Canvas
-      </VBtn>
-      <VBtn
-        width="65"
-        size="small"
-        class="text-none montserrat"
-        :variant="renderer !== 'svg' ? 'outlined' : undefined"
-        value="svg"
-      >
-        SVG
-      </VBtn>
-    </VBtnToggle>
+      {{ mode === Renderer.Canvas ? 'Canvas' : 'SVG' }}
+    </UButton>
   </div>
 </template>
