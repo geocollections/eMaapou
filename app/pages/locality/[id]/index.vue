@@ -307,6 +307,7 @@ async function imageQuery({ item, rows, page }: { item: Locality; rows: number; 
   return { images: newImages, total: res.count, hasNext: !!res.next };
 }
 
+const gallery = useTemplateRef("gallery");
 const missingPhotoCount = ref(0);
 const { images, total, nextImages } = useImages(imageQuery);
 
@@ -374,12 +375,39 @@ const relatedCardUi = {
               {{ $t("portal.specimenDetail.photographs") }}
             </h2>
           </div>
-          <span class="text-sm tabular-nums text-portal-muted">
-            {{ images.length - missingPhotoCount }} / {{ total - missingPhotoCount }}
-          </span>
+          <div v-if="total - missingPhotoCount > 1" class="flex items-center gap-1">
+            <UButton
+              type="button"
+              color="neutral"
+              variant="ghost"
+              square
+              icon="i-lucide-chevron-left"
+              class="flex! size-9! min-h-9! w-9! items-center! justify-center! rounded-portal-control! bg-transparent! p-0! text-portal-muted hover:bg-portal-subtle hover:text-portal-heading"
+              :aria-label="t('portal.specimenDetail.previousImage')"
+              :disabled="gallery?.navigating || (!gallery?.selected && images.length < total)"
+              @click="gallery?.showRelativeImage(-1)"
+            />
+            <span class="min-w-12 text-center text-xs tabular-nums text-portal-muted">
+              {{ (gallery?.selected ?? 0) + 1 }} / {{ total - missingPhotoCount }}
+            </span>
+            <UButton
+              type="button"
+              color="neutral"
+              variant="ghost"
+              square
+              icon="i-lucide-chevron-right"
+              class="flex! size-9! min-h-9! w-9! items-center! justify-center! rounded-portal-control! bg-transparent! p-0! text-portal-muted hover:bg-portal-subtle hover:text-portal-heading"
+              :aria-label="t('portal.specimenDetail.nextImage')"
+              :disabled="gallery?.navigating"
+              @click="gallery?.showRelativeImage(1)"
+            />
+          </div>
+          <span v-else class="text-sm tabular-nums text-portal-muted">1</span>
         </div>
         <div class="p-4 sm:p-5">
           <ImageBar
+            ref="gallery"
+            :load-next-page="getMoreImages"
             featured
             :images="images"
             :total="total"
