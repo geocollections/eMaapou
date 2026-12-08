@@ -1,14 +1,20 @@
 <script setup lang="ts">
-const props = withDefaults(defineProps<{ items: any[]; count: number; options: DataTableOptions; loading?: boolean; error?: boolean }>(), { loading: false, error: false });
+const props = withDefaults(defineProps<{ localityGallery?: boolean; items: any[]; count: number; options: DataTableOptions; loading?: boolean; error?: boolean }>(), { loading: false, error: false });
 const emit = defineEmits<{ "update": [payload: { options: DataTableOptions }]; "retry": []; "click:record": [payload: { index: number; id: number }] }>();
 const localePath = useLocalePath();
 const source = useCollectionImage();
 const { locale, t } = useI18n();
 const labels = computed(() => ({
-  title: t("portal.specimenGallery.title"),
+  title: props.localityGallery
+    ? t("portal.localitySearch.title")
+    : t("portal.specimenGallery.title"),
   preview: t("portal.specimenGallery.preview"),
-  record: t("portal.specimenGallery.record"),
-  specimen: t("portal.specimenGallery.specimen"),
+  record: props.localityGallery
+    ? t("portal.localitySearch.record")
+    : t("portal.specimenGallery.record"),
+  specimen: props.localityGallery
+    ? t("portal.specimenGallery.locality")
+    : t("portal.specimenGallery.specimen"),
   imageNumber: t("portal.specimenGallery.imageNumber"),
   author: t("portal.specimenGallery.author"),
   date: t("portal.specimenGallery.date"),
@@ -21,8 +27,19 @@ const labels = computed(() => ({
   failed: t("portal.specimenGallery.failed"),
   retry: t("portal.common.retry"),
   unavailable: t("portal.specimenGallery.unavailable"),
-  note: t("portal.specimenGallery.note"),
+  note: props.localityGallery
+    ? t("portal.localitySearch.note")
+    : t("portal.specimenGallery.note"),
 }));
+const recordRoute = computed(() => props.localityGallery ? "locality-id" : "specimen-id");
+function recordId(item: any) {
+  return props.localityGallery ? item?.locality_id : item?.specimen_id;
+}
+function recordName(item: any) {
+  if (props.localityGallery)
+    return (locale.value === "en" && item?.locality_en) || item?.locality || recordId(item);
+  return item?.specimen_full_name || recordId(item);
+}
 const galleryItems = computed(() => props.items.filter(item => item.image));
 const failedImages = ref(new Set<string>());
 const showOverlay = ref(false);
@@ -46,7 +63,7 @@ const previewImages = computed(() => galleryItems.value.map(item => ({
   info: {
     ...item,
     ...attachmentMetadata.value[String(item.id)],
-    title: item.specimen_full_name,
+    title: recordName(item),
   },
 })));
 async function loadAttachmentMetadata() {
@@ -153,14 +170,14 @@ watch(() => props.items, () => {
           variant="ghost"
           type="button"
           class="specimen-gallery__photo header-focus"
-          :aria-label="`${labels.preview}: ${item.specimen_full_name || item.specimen_id}`"
+          :aria-label="`${labels.preview}: ${recordName(item)}`"
           :disabled="failedImages.has(item.image)"
           @click="openOverlay(index)"
         >
           <img
             v-if="!failedImages.has(item.image)"
             :src="source(item.image)"
-            :alt="item.specimen_full_name || String(item.specimen_id)"
+            :alt="String(recordName(item))"
             loading="lazy"
             width="400"
             height="300"
@@ -175,10 +192,10 @@ watch(() => props.items, () => {
         </UButton>
         <div class="specimen-gallery__caption">
           <NuxtLink
-            :to="localePath({ name: 'specimen-id', params: { id: item.specimen_id } })"
-            :aria-label="`${labels.record}: ${item.specimen_full_name || item.specimen_id}`"
-            @click="emit('click:record', { index, id: Number(item.specimen_id) })"
-          >{{ item.specimen_full_name || item.specimen_id }}</NuxtLink>
+            :to="localePath({ name: recordRoute, params: { id: recordId(item) } })"
+            :aria-label="`${labels.record}: ${recordName(item)}`"
+            @click="emit('click:record', { index, id: Number(recordId(item)) })"
+          >{{ recordName(item) }}</NuxtLink>
           <p v-if="item.agent || item.author_free">
             {{ item.agent || item.author_free }}
           </p>
@@ -207,7 +224,7 @@ watch(() => props.items, () => {
           {{ labels.specimen }}
         </p>
         <h2 class="text-lg leading-snug font-semibold text-portal-heading">
-          {{ item?.info.specimen_full_name || item?.info.specimen_id }}
+          {{ recordName(item?.info) }}
         </h2>
         <p
           v-if="metadataLoading"
@@ -259,8 +276,8 @@ watch(() => props.items, () => {
           <UButton
             color="neutral"
             variant="outline"
-            :to="localePath({ name: 'specimen-id', params: { id: item.info.specimen_id } })"
-            @click="emit('click:record', { index, id: Number(item.info.specimen_id) })"
+            :to="localePath({ name: recordRoute, params: { id: recordId(item.info) } })"
+            @click="emit('click:record', { index, id: Number(recordId(item.info)) })"
           >
             {{ labels.record }}
           </UButton>

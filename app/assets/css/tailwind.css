@@ -78,6 +78,28 @@
 }
 
 @theme {
+  --color-locality-limestone: #f8eaca;
+  --color-locality-limestone-shadow: #c1aa84;
+  --color-locality-hatching: #76674e;
+  --color-locality-sun: #efd9a5;
+  --color-locality-hillside: #c6d9cd;
+  --color-locality-water: #badbd5;
+  --color-locality-rock-shadow: #aa9577;
+  --color-locality-strata: #ad9879;
+  --color-locality-grass: #779c82;
+  --color-locality-ripple: #739e99;
+  --color-locality-bark: #756957;
+  --color-locality-pine: #507865;
+  --color-locality-foliage: #648974;
+  --color-locality-needles: #9cb299;
+  --color-locality-birds: #748c83;
+  --color-locality-reflection: #f7f2db;
+  --color-locality-pebble: #a8987e;
+  --color-locality-pebble-light: #deceb0;
+  --color-locality-marker-shadow: #567f6c;
+  --color-locality-marker: #2d6557;
+  --color-locality-marker-edge: #edf4e9;
+  --color-locality-marker-center: #f3f5e9;
   --font-sans: "Noto Sans", sans-serif;
   --font-heading: "Montserrat", sans-serif;
 }
@@ -384,6 +406,13 @@
 @utility specimen-gallery__intro { @apply flex flex-wrap items-baseline justify-between gap-3 border-b border-portal-border p-4 text-[13px] leading-relaxed text-portal-muted [&>span]:whitespace-nowrap [&>span]:tabular-nums; }
 @utility specimen-gallery__message { @apply p-6 text-portal-muted [&>button]:text-portal-link [&>button]:underline; }
 @utility specimen-gallery__grid { @apply grid max-h-150 grid-cols-2 content-start gap-3 overflow-y-auto p-3 outline-portal-focus focus-visible:outline-3 min-[700px]:max-h-180 min-[700px]:grid-cols-[repeat(auto-fill,minmax(min(100%,180px),1fr))] min-[700px]:gap-4 min-[700px]:p-4; }
+@utility locality-gallery {
+  @apply min-[700px]:grid min-[700px]:h-full min-[700px]:grid-rows-[auto_minmax(0,1fr)_auto];
+  & .specimen-gallery__grid { @apply min-[700px]:max-h-none min-[700px]:content-stretch; }
+  & .specimen-gallery__card { @apply min-[700px]:flex min-[700px]:flex-col; }
+  & .specimen-gallery__photo { @apply p-0 min-[700px]:grow; }
+  & .specimen-gallery__photo img { @apply object-cover min-[700px]:absolute min-[700px]:inset-0; }
+}
 @utility specimen-gallery__card { @apply min-w-0 overflow-hidden rounded-portal-card border border-portal-border; }
 @utility specimen-gallery__photo { @apply relative flex aspect-4/3 w-full cursor-zoom-in items-center justify-center bg-portal-subtle p-2 whitespace-normal disabled:cursor-default [&>img]:block [&>img]:size-full [&>img]:object-contain; }
 @utility specimen-gallery__enlarge { @apply absolute right-2 bottom-2 size-7 rounded-portal-control border border-portal-border bg-portal-background text-center leading-6.5 text-portal-link; }
