@@ -104,7 +104,9 @@ function handleEnd() {
         alt=""
         @error="markFailed"
       >
-      <UIcon name="i-lucide-expand" class="absolute right-3 bottom-3 size-8 rounded bg-portal-background p-2 text-portal-link" />
+      <span aria-hidden="true" class="pointer-events-none absolute right-3 bottom-3 grid size-9 place-items-center rounded-portal-control border border-portal-border bg-portal-background text-portal-heading shadow-sm">
+        <UIcon name="i-lucide-expand" class="size-5" />
+      </span>
     </button>
     <div v-if="total - missingCount > 1" class="flex items-center gap-2 overflow-x-auto p-1">
       <button
