@@ -1,13 +1,15 @@
 import type { RouteLocation } from "vue-router";
 import type {
+  AgeOverlapFilter,
   GeomFilter,
   IdListFilter,
-  RangeAltFilter,
   RangeFilter,
   StringIdListFilter,
   TextListFilter,
 } from "~/composables/useFilter";
 import { z } from "zod";
+
+export const LOCALITY_MAX_AGE = 4567;
 
 export const useLocalities = defineStore(
   "localities",
@@ -63,9 +65,9 @@ export const useLocalities = defineStore(
       } as GeomFilter,
       stratigraphyAge: {
         value: [null, null],
-        type: "rangeAlt",
+        type: "ageOverlap",
         fields: ["age_base", "age_top"],
-      } as RangeAltFilter,
+      } as AgeOverlapFilter,
     });
 
     const hasGraphs = ref(false);
@@ -89,7 +91,11 @@ export const useLocalities = defineStore(
       country: idParamParser(","),
       hasGraphs: booleanParamParser,
       hasImage: rangeParamParser,
-      stratigraphyAge: rangeParamParser,
+      stratigraphyAge: z.string()
+        .regex(/^(?:\*|\d+(?:\.\d+)?)-(?:\*|\d+(?:\.\d+)?)$/)
+        .pipe(rangeParamParser)
+        .refine(bounds => bounds.every(value => value === null || value <= LOCALITY_MAX_AGE))
+        .catch(() => [null, null] as [null, null]),
       reference: idParamParser(";"),
       geometry: geometryParamParser,
     });

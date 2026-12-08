@@ -5,7 +5,7 @@ export interface Image<T> {
   info: T;
 }
 
-const props = defineProps<{ images: Image<T>[]; total: number; featured?: boolean }>();
+const props = defineProps<{ images: Image<T>[]; total: number; featured?: boolean; loadNextPage?: () => Promise<void> }>();
 const emit = defineEmits<{
   update: [];
   missing: [count: number];
@@ -25,12 +25,6 @@ function previewUrl(filename: string, size: "small" | "medium") {
       : {}, { provider: "geocollections" }))
     .find(url => !failedUrls.value.has(url));
 }
-function markFailed(event: Event) {
-  const url = (event.target as HTMLImageElement).getAttribute("src");
-  if (url)
-    failedUrls.value.add(url);
-}
-
 const visibleImages = computed(() => props.featured
   ? props.images.filter(item => item.filename && previewUrl(item.filename, "small"))
   : props.images);
@@ -38,6 +32,46 @@ const missingCount = computed(() => props.images.length - visibleImages.value.le
 const selectedId = ref<number>();
 const selected = computed(() => Math.max(0, visibleImages.value.findIndex(item => item.id === selectedId.value)));
 const featuredImage = computed(() => visibleImages.value[selected.value]);
+
+const navigating = ref(false);
+const direction = ref(1);
+function markFailed(event: Event) {
+  const url = (event.target as HTMLImageElement).getAttribute("src");
+  const current = featuredImage.value;
+  const position = selected.value;
+  if (!url)
+    return;
+  failedUrls.value.add(url);
+  if (current && !previewUrl(current.filename, "small")) {
+    const next = direction.value > 0
+      ? position
+      : position - 1;
+    selectedId.value = visibleImages.value[Math.max(0, Math.min(next, visibleImages.value.length - 1))]?.id;
+  }
+}
+async function showRelativeImage(offset: number) {
+  if (navigating.value || !visibleImages.value.length)
+    return;
+  direction.value = offset;
+  const next = selected.value + offset;
+  if (next === visibleImages.value.length && props.images.length < props.total && props.loadNextPage) {
+    navigating.value = true;
+    try {
+      await props.loadNextPage();
+      await nextTick();
+      if (visibleImages.value[next])
+        selectedId.value = visibleImages.value[next].id;
+    }
+    finally {
+      navigating.value = false;
+    }
+    return;
+  }
+  const count = visibleImages.value.length;
+  selectedId.value = visibleImages.value[(next + count) % count]?.id;
+}
+
+defineExpose({ selected, navigating, showRelativeImage });
 
 watch(missingCount, count => emit("missing", count));
 const showOverlay = ref(false);
@@ -70,7 +104,9 @@ function handleEnd() {
         alt=""
         @error="markFailed"
       >
-      <UIcon name="i-lucide-expand" class="absolute right-3 bottom-3 size-8 rounded bg-portal-background p-2 text-portal-link" />
+      <span aria-hidden="true" class="pointer-events-none absolute right-3 bottom-3 grid size-9 place-items-center rounded-portal-control border border-portal-border bg-portal-background text-portal-heading shadow-sm">
+        <UIcon name="i-lucide-expand" class="size-5" />
+      </span>
     </button>
     <div v-if="total - missingCount > 1" class="flex items-center gap-2 overflow-x-auto p-1">
       <button
