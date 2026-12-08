@@ -2,7 +2,7 @@
 import type { Tab } from "~/composables/useTabs";
 import { mdiSquareEditOutline } from "@mdi/js";
 
-definePageMeta({ layout: "detail" });
+definePageMeta({ layout: "collection-detail" });
 
 const { $solrFetch, $translate, $apiFetch, $openEdit } = useNuxtApp();
 
@@ -235,7 +235,7 @@ export interface Locality {
   date_changed: Nullable<string>;
 };
 
-const { data } = await useAsyncData("locality", async () => {
+const { data, error: detailError } = await useAsyncData("locality", async () => {
   const locality = await $apiFetch<Locality>(`/localities/${route.params.id}/`, {
     query: {
       expand: "type,country,coordinate_agent,coordinate_method,coordinate_precision,stratigraphy_top,stratigraphy_base,municipality,settlement",
@@ -276,13 +276,6 @@ const { data } = await useAsyncData("locality", async () => {
         "date_changed",
       ].join(","),
     },
-    onResponseError: (_error) => {
-      showError({
-        statusCode: 404,
-        message: t("error.notFound"),
-        fatal: true,
-      });
-    },
   });
 
   const drillcorePromise = $apiFetch<GeoloogiaListResponse<{ id: number; name: string; name_en: string; boxes?: number }>>("/drillcores/", {
@@ -293,10 +286,12 @@ const { data } = await useAsyncData("locality", async () => {
     },
   });
 
-  const lasFilePromise = $apiFetch<GeoloogiaListResponse>(`/localities/${route.params.id}/attachments/`, {
+  const lasFilePromise = $solrFetch<{ response: { docs: { uuid_filename: string }[] } }>("/attachment", {
     query: {
-      attachment__uuid_filename__iendswith: ".las",
-      fields: "id,filename",
+      q: `locality_id:${route.params.id} AND uuid_filename:*.las`,
+      fl: "uuid_filename",
+      rows: 1,
+      sort: "id asc",
     },
   });
 
@@ -315,7 +310,7 @@ const { data } = await useAsyncData("locality", async () => {
       boxes: { drillcore: drillcore?.id },
       analysis_results: {
         localityObject: locality,
-        attachment: lasFileResponse?.results?.[0]?.filename,
+        attachment: lasFileResponse.response.docs[0]?.uuid_filename,
       },
     },
     ctx: { drillcore },
@@ -325,7 +320,7 @@ const { data } = await useAsyncData("locality", async () => {
     = hydratedTabs.analysis_results.count
       + hydratedTabs.locality_description.count
       + hydratedTabs.sample.count
-      + (lasFileResponse?.results?.[0]?.attachment ? 1 : 0);
+      + (lasFileResponse.response.docs[0]?.uuid_filename ? 1 : 0);
 
   const visibleTabs = filterHydratedTabs(hydratedTabs, [
     "general",
@@ -351,10 +346,10 @@ const { data } = await useAsyncData("locality", async () => {
     query: {
       limit: 1,
       expand: "attachment",
-      fields: "attachment.filename",
+      fields: "attachment.filename,attachment.image_width,attachment.image_height",
       ordering: "sort",
     },
-  });
+  }).catch(() => ({ results: [] }));
 
   return {
     locality,
@@ -370,6 +365,17 @@ const { data } = await useAsyncData("locality", async () => {
     images: [],
   }),
 });
+
+if (detailError.value) {
+  const statusCode = detailError.value.statusCode ?? 503;
+  throw createError({
+    statusCode,
+    message: statusCode === 404
+      ? t("error.notFound")
+      : t("portal.specimenSearch.failed"),
+    fatal: true,
+  });
+}
 
 const activeTabProps = computed(() => {
   return getCurrentTabRouteProps(data.value?.tabs ?? []);
@@ -395,16 +401,18 @@ useHead({
   title: `${title.value} | ${t("locality.pageTitle")}`,
 });
 
+const sharePhoto = computed(() => {
+  const photo = data.value?.images[0]?.attachment;
+  return photo?.filename && photo.image_width && photo.image_height
+    ? photo
+    : undefined;
+});
 useSeoMeta({
-  ogImage: data.value?.images[0]?.attachment?.filename
-    ? img(
-        `${data.value.images[0].attachment.filename}`,
-        { size: "medium" },
-        {
-          provider: "geocollections",
-        },
-      )
-    : null,
+  ogImage: () => sharePhoto.value
+    ? img(sharePhoto.value.filename, {}, { provider: "geocollections" })
+    : img("logos/emaapou_short.png"),
+  ogImageWidth: () => sharePhoto.value?.image_width ?? 200,
+  ogImageHeight: () => sharePhoto.value?.image_height ?? 200,
 });
 </script>
 
