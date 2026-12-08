@@ -62,7 +62,14 @@ const sampleImageFunction = useSampleImageFunction();
 </script>
 
 <template>
+  <PortalLoadError
+    v-if="status === 'error'"
+    :message="$t('portal.specimenSearch.failed')"
+    @retry="refresh()"
+  />
   <DataTableSample
+    v-else
+    modern
     :items="data?.response.docs ?? []"
     :count="data?.response.numFound ?? 0"
     :options="options"

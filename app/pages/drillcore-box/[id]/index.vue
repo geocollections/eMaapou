@@ -10,7 +10,7 @@ const { $apiFetch } = useNuxtApp();
 const drillcore = computed(() => props.drillcoreBox.drillcore);
 const imageSizes = ["small", "medium", "large", "original"];
 
-const { data } = await useAsyncData("images", async () => {
+const { data, status, refresh } = await useAsyncData(() => `drillcore-box-images-${route.params.id}`, async () => {
   const attachmentLinks = await $apiFetch<GeoloogiaListResponse<{ uuid_filename: string }>>(`/drillcore-boxes/${route.params.id}/attachments/`, {
     query: {
       fields: "uuid_filename",
@@ -29,14 +29,12 @@ const { data } = await useAsyncData("images", async () => {
   }),
 });
 
-const activeImage = ref(data.value?.drillcoreBoxImages[0] ?? undefined);
-const drillcoreBoxImages = computed(() => data.value?.drillcoreBoxImages);
+const drillcoreBoxImages = computed(() => data.value?.drillcoreBoxImages ?? []);
+const selectedFilename = ref<string>();
+const activeImage = computed(() => drillcoreBoxImages.value.find(image => image.uuid_filename === selectedFilename.value) ?? drillcoreBoxImages.value[0]);
 
 function handleImageSwap(idx: number) {
-  if (data.value === undefined)
-    return;
-
-  activeImage.value = data.value.drillcoreBoxImages[idx];
+  selectedFilename.value = drillcoreBoxImages.value[idx]?.uuid_filename;
 }
 
 function isActiveImage(image: { uuid_filename: string }) {
@@ -47,8 +45,13 @@ function isActiveImage(image: { uuid_filename: string }) {
 <template>
   <div class="portal-content-margin portal-content">
     <div class="portal-row">
+      <PortalLoadError
+        v-if="status === 'error'"
+        :message="$t('portal.specimenGallery.failed')"
+        @retry="refresh()"
+      />
       <div
-        v-if="activeImage"
+        v-else-if="activeImage"
 
         class="portal-column-two-thirds portal-column"
       >
