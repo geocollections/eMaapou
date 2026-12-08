@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { mdiSquareEditOutline } from "@mdi/js";
-
 type EditModules
   = "analysis"
     | "area"
@@ -26,23 +24,12 @@ function handleClick() {
 </script>
 
 <template>
-  <VBtn
-    size="small"
-    variant="text"
-    color="deep-orange-darken-2"
-    icon
-    :aria-label="$t('common.linkToEdit')"
-    @click="handleClick"
-  >
-    <VIcon>{{ mdiSquareEditOutline }}</VIcon>
-    <ClientOnly>
-      <VTooltip
-        location="bottom"
-        activator="parent"
-        :aria-label="$t('common.linkToEdit')"
-      >
-        <span>{{ $t("common.linkToEdit") }}</span>
-      </VTooltip>
-    </ClientOnly>
-  </VBtn>
+  <UTooltip :text="$t('common.linkToEdit')">
+    <UButton
+      icon="i-lucide-square-pen"
+      variant="ghost"
+      :aria-label="$t('common.linkToEdit')"
+      @click="handleClick"
+    />
+  </UTooltip>
 </template>
