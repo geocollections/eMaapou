@@ -1,10 +1,4 @@
 <script setup lang="ts">
-import {
-  mdiFileImageOutline,
-  mdiFileOutline,
-  mdiFileVideoOutline,
-} from "@mdi/js";
-
 const props = defineProps<{
   src: string;
   type: Nullable<string>;
@@ -20,35 +14,18 @@ const isVideo = computed(() => props.type?.startsWith("video"));
 </script>
 
 <template>
-  <div class="py-2 d-flex justify-center">
+  <div class="py-2 flex justify-center">
     <ThumbnailImage
       v-if="isImage && src"
       :src="src"
       @click="emit('click:image')"
     />
-    <VIcon
-      v-else-if="isImage"
-      color="primary-darken-2"
-      size="large"
-      @click="emit('click')"
-    >
-      {{ mdiFileImageOutline }}
-    </VIcon>
-    <VIcon
-      v-else-if="isVideo"
-      color="primary-darken-2"
-      size="large"
-      @click="emit('click')"
-    >
-      {{ mdiFileVideoOutline }}
-    </VIcon>
-    <VIcon
+    <UButton
       v-else
-      color="primary-darken-2"
-      size="large"
+      variant="ghost"
+      :icon="isImage ? 'i-lucide-image' : isVideo ? 'i-lucide-video' : 'i-lucide-file'"
+      :aria-label="$t('common.clickToOpen')"
       @click="emit('click')"
-    >
-      {{ mdiFileOutline }}
-    </VIcon>
+    />
   </div>
 </template>

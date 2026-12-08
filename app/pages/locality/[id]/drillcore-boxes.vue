@@ -63,7 +63,13 @@ function handleClick(_box: DrillcoreBox, position: number) {
 </script>
 
 <template>
+  <PortalLoadError
+    v-if="status === 'error'"
+    :message="$t('portal.specimenSearch.failed')"
+    @retry="refresh()"
+  />
   <ListDrillcoreBox
+    v-else
     :options="options"
     :count="data?.count ?? 0"
     :items="data?.results ?? []"

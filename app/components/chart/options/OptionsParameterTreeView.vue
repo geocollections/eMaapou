@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { mdiChartLineVariant } from "@mdi/js";
-
 const props = defineProps<{
   parameters: any[];
   initialSelection: any[];
@@ -45,69 +43,32 @@ function isParameterSelected(parameter: any) {
 </script>
 
 <template>
-  <VBtn
-    color="accent"
-    class="montserrat text-none"
-    size="small"
-    variant="outlined"
-  >
-    <VIcon start>
-      {{ mdiChartLineVariant }}
-    </VIcon>
-    {{ $t("common.parameters") }}
-
-    <ClientOnly>
-      <VMenu
-        activator="parent"
-        transition="slide-y-transition"
-        :offset="10"
-        content-class="white"
-        :close-on-content-click="false"
-      >
-        <VCard flat style="min-width: 400px">
-          <VCardTitle class="text-body-1 pb-0 px-2">
-            <div class="montserrat">
-              {{ $t("common.parameters") }}
-            </div>
-          </VCardTitle>
-          <VCardText class="px-2">
-            <VTextField
-              v-model="search"
-              :label="$t('common.filter')"
-              class="py-2"
-              density="compact"
-              variant="outlined"
-              hide-details
-            />
-            <VVirtualScroll
-              :items="filteredParameters"
-              height="500px"
-              item-height="40px"
-            >
-              <template #default="{ item }">
-                <VListItem
-                  @click="handleInput(item)"
-                >
-                  <template #prepend>
-                    <VListItemAction start>
-                      <VCheckboxBtn :model-value="isParameterSelected(item)" />
-                    </VListItemAction>
-                  </template>
-                  <div>
-                    <span class="text-medium-emphasis font-italic">
-                      ({{ $translate({ et: item.method, en: item.method }) }})
-                    </span>
-                    {{ $translate({ et: item.name, en: item.name_en ?? item.name }) }}
-                    <VChip small>
-                      {{ item.count }}
-                    </VChip>
-                  </div>
-                </VListItem>
-              </template>
-            </VVirtualScroll>
-          </VCardText>
-        </VCard>
-      </VMenu>
-    </ClientOnly>
-  </VBtn>
+  <UPopover>
+    <UButton
+      icon="i-lucide-chart-line"
+      variant="outline"
+      size="sm"
+    >
+      {{ $t('common.parameters') }}
+    </UButton>
+    <template #content>
+      <div class="grid w-96 max-w-[90vw] gap-3 p-4">
+        <UInput
+          v-model="search"
+          type="search"
+          :placeholder="$t('common.filter')"
+          :aria-label="$t('common.filter')"
+        />
+        <div class="max-h-96 space-y-2 overflow-auto">
+          <UCheckbox
+            v-for="item in filteredParameters"
+            :key="item.id"
+            :model-value="isParameterSelected(item)"
+            :label="`(${$translate({ et: item.method, en: item.method_en })}) ${item.name} (${item.count})`"
+            @update:model-value="handleInput(item)"
+          />
+        </div>
+      </div>
+    </template>
+  </UPopover>
 </template>

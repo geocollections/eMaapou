@@ -131,14 +131,24 @@ interface MapPointRecord {
   locality?: string;
   locality_en?: string;
 }
+function exactCoordinateFilter(field: "latitude" | "longitude", value: number) {
+  return `${field}:[${value} TO ${value}]`;
+}
+
 const { data: pointData, status: pointStatus, refresh: refreshRecords } = await useSolrFetch<{
   response: { numFound: number; docs: MapPointRecord[] };
-}>(props.recordType === "locality" ? "/locality" : "/specimen", {
+}>(props.recordType === "locality"
+  ? "/locality"
+  : "/specimen", {
   key: `${props.recordType}-map-records-${useId()}`,
   query: computed(() => ({
     json: {
       query: props.query,
-      filter: [...props.filters, `latitude:${selectedLocation.value?.latitude ?? 0}`, `longitude:${selectedLocation.value?.longitude ?? 0}`],
+      filter: [
+        ...props.filters,
+        exactCoordinateFilter("latitude", selectedLocation.value?.latitude ?? 0),
+        exactCoordinateFilter("longitude", selectedLocation.value?.longitude ?? 0),
+      ],
       limit: 25,
       offset: (pointPage.value - 1) * 25,
       sort: "id_l asc",
@@ -179,14 +189,18 @@ function locationName({ name, nameEn }: Pick<MapLocation, "name" | "nameEn">) {
 }
 function pointRecordName(item: MapPointRecord) {
   if (props.recordType === "locality") {
-    const localizedName = locale.value === "et" ? item.locality : item.locality_en;
+    const localizedName = locale.value === "et"
+      ? item.locality
+      : item.locality_en;
     return localizedName || item.locality || item.locality_en || String(item.id);
   }
   return item.specimen_full_name || String(item.id);
 }
 function pointRecordTo(item: MapPointRecord) {
   return localePath({
-    name: props.recordType === "locality" ? "locality-id" : "specimen-id",
+    name: props.recordType === "locality"
+      ? "locality-id"
+      : "specimen-id",
     params: { id: item.id },
   });
 }

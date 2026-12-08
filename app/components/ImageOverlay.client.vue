@@ -1,6 +1,5 @@
 <script setup lang="ts" generic="T">
 import type { Image } from "./ImageBar.vue";
-import { mdiClose } from "@mdi/js";
 
 withDefaults(defineProps<
   {
@@ -18,60 +17,26 @@ const emit = defineEmits<{
   "end": [];
 }>();
 
-function handleReachEnd() {
-  emit("end");
-}
-
-const swiper = ref();
-
-function reset() {
-  swiper.value.reset();
-}
-
+const version = ref(0);
 defineExpose({
-  reset,
+  reset: () => version.value++,
 });
 </script>
 
 <template>
-  <VOverlay
+  <PortalPhotoViewer
+    v-if="modelValue"
+    :key="version"
     :model-value="modelValue"
-    eager
-    content-class="w-100 h-100"
-    opacity="0.85"
-    @update:model-value="emit('update:modelValue', !modelValue)"
+    :images="images"
+    :total="total"
+    :initial-slide="initialSlide"
+    large-preview
+    @update:model-value="emit('update:modelValue', $event)"
+    @end="emit('end')"
   >
-    <VBtn
-      position="absolute"
-      location="top right"
-      style="z-index: 10;"
-      color="white"
-      variant="plain"
-      :rounded="0"
-      icon
-      @click="emit('update:modelValue', !modelValue)"
-    >
-      <VIcon>{{ mdiClose }}</VIcon>
-    </VBtn>
-    <SwiperLightbox
-      ref="swiper"
-      :images="images"
-      :total="total"
-      :initial-slide="initialSlide"
-      @end="handleReachEnd"
-      @close="emit('update:modelValue', !modelValue)"
-    >
-      <template #info="{ item }">
-        <slot name="overlayInfo" :item="item" />
-      </template>
-    </SwiperLightbox>
-  </VOverlay>
+    <template #info="{ item }">
+      <slot name="overlayInfo" :item="item" />
+    </template>
+  </PortalPhotoViewer>
 </template>
-
-<style scoped>
-.swiper-pagination {
-  top: 0;
-  left: 50%;
-  transform: translateX(-50%);
-}
-</style>

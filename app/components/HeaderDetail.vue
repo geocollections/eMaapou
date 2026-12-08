@@ -6,14 +6,13 @@ defineProps<{
 
 <template>
   <div
-    style="word-break: normal; flex-wrap: wrap"
-    class="border-b bg-white px-4 w-100"
+    class="w-full border-b border-portal-border bg-portal-background px-4"
   >
-    <div class="py-4 py-md-6 px-2 px-md-4">
+    <div class="px-2 py-4 md:px-4 md:py-6">
       <div class="mb-1">
         <slot name="prepend" />
       </div>
-      <div class="d-flex align-start font-weight-medium text-md-h3 text-h4">
+      <div class="flex flex-wrap items-start gap-2 text-3xl font-medium text-portal-heading md:text-4xl">
         <slot>
           {{ title }}
         </slot>

@@ -5,6 +5,7 @@ import wellio from "wellio";
 const props = withDefaults(defineProps<{
   localityObject: Locality;
   attachment?: string;
+  embedded?: boolean;
 }>(), {
   attachment: "",
 });
@@ -13,26 +14,30 @@ const { $translate, $solrFetch } = useNuxtApp();
 
 const route = useRoute();
 
-const { data } = await useLazyAsyncData("data", async () => {
-  let lasContent: ReturnType<typeof wellio.las2json> | null = null;
-  if (props.attachment) {
+const { data, status, refresh } = await useLazyAsyncData(() => `locality-graphs-${props.localityObject.id}`, async () => {
+  async function loadLas() {
+    if (!props.attachment?.toLowerCase().endsWith(".las"))
+      return null;
     const rawLasFileContent = await $fetch<string>(
       `https://files.geocollections.info/${props.attachment}`,
       { responseType: "text" },
     );
-    lasContent = wellio.las2json(rawLasFileContent);
+    const las = wellio.las2json(rawLasFileContent);
+    return las?.CURVES && las["CURVE INFORMATION BLOCK"]
+      ? las
+      : null;
   }
 
   const analysisResultsPromise = $solrFetch<SolrResponse & { stats: any; facet_counts: any }>("/analysis_results", {
     query: {
       "q": "*",
-      "fq": `locality_id:${route.params.id}`,
+      "fq": `locality_id:${route.params.id} AND (depth:[* TO *] OR depth_interval:[* TO *]) AND parameter_id:[* TO *] AND method_id:[* TO *] AND value:[* TO *]`,
       "start": 0,
       "rows": 50000,
       "fl": "id,analysis_id,depth,depth_interval,parameter,method_id,value",
       "sort": "depth asc",
       "stats": "on",
-      "stats.field": ["depth"],
+      "stats.field": ["depth", "depth_interval"],
       "facet": "on",
       "facet.pivot": [
         "method_id,analysis_method,analysis_method_en",
@@ -52,45 +57,39 @@ const { data } = await useLazyAsyncData("data", async () => {
       "stats.field": ["depth", "depth_interval"],
     },
   });
-  const taxaPromise = $solrFetch<SolrResponse & { stats: any }>("/taxon_frequency", {
-    query: {
-      "q": "*",
-      "fq": `locality_id:${route.params.id} AND (depth:[* TO *] OR depth_interval:[* TO *]) AND frequency:[0 TO *]`,
-      "start": 0,
-      "rows": 50000,
-      "fl": "depth,depth_interval,frequency,taxon,taxon_id,",
-      "sort": "depth asc",
-      "stats": "on",
-      "stats.field": ["taxon", "depth"],
-      "stats.calcdistinct": true,
-    },
-  });
-
-  const [analysisResultsResponse, sampleResponse, taxaResponse]
-    = await Promise.all([analysisResultsPromise, samplesPromise, taxaPromise]);
-
-  const [maxDepth, minDepth, reversed] = chartRange(
-    [
-      analysisResultsResponse.stats.stats_fields.depth.max,
-      sampleResponse.stats.stats_fields.depth.max,
-      sampleResponse.stats.stats_fields.depth_interval.max,
-      taxaResponse.stats.stats_fields.depth.max,
-    ],
-    [
-      analysisResultsResponse.stats.stats_fields.depth.min,
-      sampleResponse.stats.stats_fields.depth.min,
-      sampleResponse.stats.stats_fields.depth_interval.min,
-      taxaResponse.stats.stats_fields.depth.min,
-    ],
+  const [analyses, samples, las] = await Promise.allSettled([
+    analysisResultsPromise,
+    samplesPromise,
+    loadLas(),
+  ]);
+  const analysisResponse = analyses.status === "fulfilled"
+    ? analyses.value
+    : null;
+  const sampleResponse = samples.status === "fulfilled"
+    ? samples.value
+    : null;
+  const lasContent = las.status === "fulfilled"
+    ? las.value
+    : null;
+  const parameters = flogParameters(analysisResponse?.facet_counts?.facet_pivot ?? {});
+  const sampleResults = sampleResponse?.response.docs ?? [];
+  if (!lasContent && !parameters.length && !sampleResults.length) {
+    for (const result of [analyses, samples, las]) {
+      if (result.status === "rejected")
+        throw result.reason;
+    }
+  }
+  const ranges = [analysisResponse, sampleResponse].flatMap(response =>
+    [response?.stats?.stats_fields?.depth, response?.stats?.stats_fields?.depth_interval]
+      .filter(range => Number.isFinite(range?.min) && Number.isFinite(range?.max)),
   );
-  const parameters = flogParameters(
-    analysisResultsResponse.facet_counts.facet_pivot,
-  );
+  const [maxDepth, minDepth, reversed] = ranges.length
+    ? chartRange(ranges.map(range => range.max), ranges.map(range => range.min))
+    : [0, 0, false] as const;
 
   return {
-    analysisResults: analysisResultsResponse.response.docs,
-    sampleResults: sampleResponse.response.docs,
-    taxaResults: taxaResponse.response.docs,
+    analysisResults: analysisResponse?.response.docs ?? [],
+    sampleResults,
     minDepth,
     maxDepth,
     parameters,
@@ -101,7 +100,6 @@ const { data } = await useLazyAsyncData("data", async () => {
   default: () => ({
     analysisResults: [],
     sampleResults: [],
-    taxaResults: [],
     minDepth: 0,
     maxDepth: 0,
     parameters: [],
@@ -123,38 +121,59 @@ const hasLasChart = computed(() => !!props.attachment && !!data.value.lasContent
 </script>
 
 <template>
-  <div>
-    <ChartFlog
-      v-if="hasFlogData"
-      :analyses="data.analysisResults"
-      :samples="data.sampleResults"
-      :taxa="data.taxaResults"
-      :min-depth="data.minDepth"
-      :max-depth="data.maxDepth"
-      :parameters="data.parameters"
-      :title="
-        $translate({
-          et: localityObject.name,
-          en: localityObject.name_en,
-        })
-      "
-      :reverse="data.reversed"
-    />
-    <ChartLas
-      v-if="attachment && data.lasContent"
-      class="pa-2"
-      :class="{
-        'pt-4': hasFlogData,
-      }"
-      :chart-title="chartTitle"
-      :file-data="data.lasContent"
-    />
-    <p
-      v-if="!hasFlogData && !hasLasChart"
-      role="status"
-      class="p-4 text-sm text-portal-muted"
-    >
-      {{ $t("table.noData") }}
-    </p>
-  </div>
+  <section v-if="!embedded || hasFlogData || hasLasChart || status === 'error'">
+    <slot />
+    <div class="min-w-0 space-y-4" :class="{ 'p-3 sm:p-5': embedded }">
+      <p
+        v-if="status === 'pending'"
+        role="status"
+        class="p-4 text-sm text-portal-muted"
+      >
+        {{ $t('common.loading') }}
+      </p>
+      <div
+        v-else-if="status === 'error'"
+        role="alert"
+        class="p-4 text-sm"
+      >
+        {{ $t('portal.specimenSearch.failed') }}
+        <UButton variant="link" @click="refresh()">
+          {{ $t('portal.common.retry') }}
+        </UButton>
+      </div>
+      <ChartFlog
+        v-if="hasFlogData"
+        :initial-parameter-count="5"
+        depth-guides
+        :analyses="data.analysisResults"
+        :samples="data.sampleResults"
+        :min-depth="data.minDepth"
+        :max-depth="data.maxDepth"
+        :parameters="data.parameters"
+        :title="
+          $translate({
+            et: localityObject.name,
+            en: localityObject.name_en,
+          })
+        "
+        :reverse="data.reversed"
+      />
+      <ChartLas
+        v-if="attachment && data.lasContent"
+        class="pa-2"
+        :class="{
+          'pt-4': hasFlogData,
+        }"
+        :chart-title="chartTitle"
+        :file-data="data.lasContent"
+      />
+      <p
+        v-if="!embedded && status === 'success' && !hasFlogData && !hasLasChart"
+        role="status"
+        class="p-4 text-sm text-portal-muted"
+      >
+        {{ $t("table.noData") }}
+      </p>
+    </div>
+  </section>
 </template>

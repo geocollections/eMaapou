@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { Tab } from "~/composables/useTabs";
-import { mdiArchive } from "@mdi/js";
+
+definePageMeta({ layout: "collection-detail" });
 
 const { $translate, $solrFetch, $apiFetch } = useNuxtApp();
 const { t } = useI18n();
@@ -84,6 +85,7 @@ const tabs = {
 
 export interface DrillcoreBox {
   id: number;
+  image: Nullable<string>;
   number: string;
   depth_start: Nullable<number>;
   depth_end: Nullable<number>;
@@ -112,7 +114,7 @@ export interface DrillcoreBox {
   date_changed: Nullable<string>;
 }
 
-const { data } = await useAsyncData(
+const { data, error: detailError } = await useAsyncData(
   "drillcore-box",
   async () => {
     const drillcoreBox = await $apiFetch<DrillcoreBox>(
@@ -123,6 +125,7 @@ const { data } = await useAsyncData(
           fields: [
             "id",
             "number",
+            "image",
             "depth_start",
             "depth_end",
             "depth_text",
@@ -145,13 +148,6 @@ const { data } = await useAsyncData(
             "date_added",
             "date_changed",
           ].join(","),
-        },
-        onResponseError: (_error) => {
-          showError({
-            statusCode: 404,
-            message: t("error.notFound"),
-            fatal: true,
-          });
         },
       },
     );
@@ -177,16 +173,6 @@ const { data } = await useAsyncData(
       },
       ctx: { drillcoreBox },
     });
-    const attachmentLinks = await $apiFetch<GeoloogiaListResponse<{ uuid_filename: string }>>(`/drillcore-boxes/${route.params.id}/attachments/`, {
-      query: {
-        fields: "uuid_filename",
-        ordering: "-is_preferred",
-      },
-    });
-
-    const drillcoreBoxImages = attachmentLinks.results;
-    const activeImage = drillcoreBoxImages[0];
-
     return {
       drillcoreBox,
       tabs: filterHydratedTabs(hydratedTabs, [
@@ -195,17 +181,26 @@ const { data } = await useAsyncData(
         "analysis",
         "specimen",
       ]),
-      activeImage,
     };
   },
   {
     default: () => ({
       drillcoreBox: null,
       tabs: [] as HydratedTab[],
-      activeImage: null,
     }),
   },
 );
+
+if (detailError.value) {
+  const statusCode = detailError.value.statusCode ?? 503;
+  throw createError({
+    statusCode,
+    message: statusCode === 404
+      ? t("error.notFound")
+      : t("portal.specimenSearch.failed"),
+    fatal: true,
+  });
+}
 
 const { data: otherDrillcoreBoxesRes } = await useApiFetch<GeoloogiaListResponse>(`/drillcores/${data.value?.drillcoreBox?.drillcore.id}/drillcore-boxes/`, {
   query: computed(() => ({
@@ -245,9 +240,9 @@ useHead({
 
 const img = useImage();
 useSeoMeta({
-  ogImage: data.value?.activeImage
+  ogImage: () => data.value?.drillcoreBox?.image
     ? img(
-        data.value?.activeImage?.uuid_filename,
+        data.value.drillcoreBox.image,
         { size: "medium" },
         {
           provider: "geocollections",
@@ -272,17 +267,13 @@ function buildDepthString(depthStart: number, depthEnd: number) {
     <template #title>
       <HeaderDetail :title="pageTitle">
         <template #prepend>
-          <VChip
-            class="text-none"
-            variant="tonal"
-            color="accent"
-            label
+          <UBadge
+            color="primary"
+            variant="subtle"
+            icon="i-lucide-archive"
           >
-            <VIcon start>
-              {{ mdiArchive }}
-            </VIcon>
             {{ $t("common.drillcoreBox") }}
-          </VChip>
+          </UBadge>
         </template>
         <template #tabs>
           <DetailTabs :tabs="data?.tabs" />
@@ -336,10 +327,9 @@ function buildDepthString(depthStart: number, depthEnd: number) {
               />
               <div
                 v-else
-                class="d-flex align-center justify-center bg-grey-lighten-2 rounded mb-2"
-                style="height: 120px; width: 200px"
+                class="mb-2 grid h-30 w-50 place-items-center rounded bg-portal-subtle"
               >
-                <div class="text-medium-emphasis">
+                <div class="text-portal-muted">
                   {{ $t('drillcoreBox.noImage') }}
                 </div>
               </div>

@@ -58,6 +58,8 @@ const props = withDefaults(defineProps<{
   samples?: any[];
   taxa?: any[];
   reverse?: boolean;
+  depthGuides?: boolean;
+  initialParameterCount?: number;
 }>(), {
   analyses: () => [],
   samples: () => [],
@@ -140,6 +142,8 @@ const titleSubtext = computed(() => {
     maxDepth: state.currentMinDepth.toFixed(2),
   });
 });
+const plotTop = props.depthGuides ? 140 : 100;
+const plotBottom = 100;
 const chartTitle = computed((): TitleOption => {
   return {
     id: "main-title",
@@ -546,7 +550,7 @@ function createParameterChartComponents<
       containLabel: false,
       left: calcParameterChartLeft(position),
       width: state.parameterChartWidth,
-      top: 100,
+      top: plotTop,
       height: state.currentHeight,
       borderWidth: 0,
       tooltip: {
@@ -593,7 +597,8 @@ function createParameterChartComponents<
       },
       gridIndex: index,
       splitLine: {
-        show: false,
+        show: !!props.depthGuides,
+        lineStyle: { type: "dashed", opacity: 0.45 },
       },
       axisPointer: {
         show: true,
@@ -615,7 +620,7 @@ function createParameterChartComponents<
         xAxisIndex: index,
         yAxisIndex: index,
         lineStyle: {
-          width: 1,
+          width: props.depthGuides ? 2 : 1,
         },
         tooltip: {
           formatter(params: any) {
@@ -721,6 +726,9 @@ function createOption(): ECOption {
         realtime: false,
         minValueSpan: 0.1,
         width: 20,
+        ...(props.depthGuides
+          ? { top: plotTop, bottom: plotBottom }
+          : {}),
         left: 10,
       },
     ],
@@ -759,7 +767,7 @@ function createOption(): ECOption {
         id: "samples-grid",
         left: state.sampleChartPaddingLeft,
         containLabel: false,
-        top: 100,
+        top: plotTop,
         width: state.sampleChartWidth,
         height: state.currentHeight,
       },
@@ -814,7 +822,8 @@ function createOption(): ECOption {
           lineStyle: {},
         },
         splitLine: {
-          show: false,
+          show: !!props.depthGuides,
+          lineStyle: { type: "dashed", opacity: 0.45 },
         },
         axisPointer: {
           show: true,
@@ -943,13 +952,19 @@ function createOption(): ECOption {
   };
 }
 
-if (props.parameters.length > 0) {
-  state.selectedParameters = props.parameters[0]!.children.slice(
-    0,
-    props.parameters[0]!.children.length > 3
-      ? 3
-      : props.parameters[0]!.children.length,
-  );
+if (props.initialParameterCount !== undefined) {
+  const selectedValues = new Set<number>();
+  for (const parameter of props.parameters.flatMap(method => method.children)) {
+    if (selectedValues.size >= props.initialParameterCount)
+      break;
+    if (!selectedValues.has(parameter.value)) {
+      selectedValues.add(parameter.value);
+      state.selectedParameters.push(parameter);
+    }
+  }
+}
+else {
+  state.selectedParameters = props.parameters[0]?.children.slice(0, 3) ?? [];
 }
 state.totalWidth = calculateTotalWidth();
 state.option = createOption();
@@ -1012,9 +1027,9 @@ watch(colors, () => state.option = createOption());
           class="portal-flog-canvas"
           :style="{
             '--chart-width': `${state.totalWidth}px`,
-            '--chart-height': `${state.currentHeight + 200}px`,
-            width: `${state.totalWidth}px`,
-            height: `${state.currentHeight + 200}px`,
+            '--chart-height': `${state.currentHeight + plotTop + plotBottom}px`,
+            'width': `${state.totalWidth}px`,
+            'height': `${state.currentHeight + plotTop + plotBottom}px`,
           }"
           v-bind="$attrs"
           autoresize
@@ -1024,7 +1039,7 @@ watch(colors, () => state.option = createOption());
           @click="handleClick"
           @datazoom="handleDataZoom"
         /><template #fallback>
-          <div class="portal-chart-loading" :style="{ '--chart-height': `${state.initialHeight + 200}px` }">
+          <div class="portal-chart-loading" :style="{ '--chart-height': `${state.initialHeight + plotTop + plotBottom}px` }">
             <UIcon name="i-lucide-loader-circle" class="portal-loading-icon" />
           </div>
         </template>

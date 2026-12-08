@@ -1,11 +1,5 @@
 <script setup lang="ts" generic="T extends { id: number }">
 import type { RouteLocationRaw } from "vue-router";
-import {
-  mdiArrowLeft,
-  mdiCheck,
-  mdiChevronLeft,
-  mdiChevronRight,
-} from "@mdi/js";
 
 const props = withDefaults(
   defineProps<{
@@ -46,99 +40,64 @@ watch(() => props.results, () => {
 function scrollToCurrent() {
   if (!Object.keys(itemRefs.value).includes(route.params.id as string))
     return;
-  itemRefs.value[Number.parseInt(route.params.id as string)].$el.scrollIntoView({ block: "center" });
+  itemRefs.value[Number.parseInt(route.params.id as string)]?.$el?.scrollIntoView({ block: "center" });
 }
 </script>
 
 <template>
-  <VList nav>
-    <VListItem
+  <div class="space-y-2">
+    <UButton
       :to="searchRoute"
-      slim
-      base-color="accent"
-      :ripple="false"
-      density="compact"
+      variant="ghost"
+      icon="i-lucide-arrow-left"
     >
-      <template #title>
-        <span class="text-body-2 text-black font-weight-medium">
-          <slot name="parentTitle">
-            <span>
-              {{ $t("common.similar") }}
-            </span>
-          </slot>
-        </span>
-      </template>
-      <template #prepend>
-        <VIcon :icon="mdiArrowLeft" />
-      </template>
-    </VListItem>
-  </VList>
-  <div class="d-flex align-center justify-space-around">
-    <VBtn
-      variant="text"
-      size="small"
-      :icon="mdiChevronLeft"
-      :disabled="page <= 1"
-      @click="emit('page:previous', page + 1)"
-    />
-    {{ page }}
-    <VBtn
-      variant="text"
-      size="small"
-      :icon="mdiChevronRight"
-      :disabled="!hasNext"
-      @click="emit('page:next', page + 1)"
-    />
-  </div>
-  <VList class="py-0">
-    <template v-for="(item, index) in results" :key="`${index}-${item.id}`">
-      <VListItem
-        :ref="(el :any) => (itemRefs[item.id] = el)"
-        class="pa-2 my-1 mx-2 text-body-2"
-        elevation="0"
-        rounded
-        :to="getResultRoute(item)"
-        color="accent-darken-1"
-        @click="emit('select', { index, id: item.id })"
-      >
-        <template #title>
+      <slot name="parentTitle">
+        {{ $t('common.similar') }}
+      </slot>
+    </UButton>
+    <template v-for="position in ['top', 'bottom']" :key="position">
+      <div class="flex items-center justify-between">
+        <UButton
+          variant="ghost"
+          icon="i-lucide-chevron-left"
+          :aria-label="$t('portal.common.previousPage')"
+          :disabled="page <= 1"
+          @click="emit('page:previous', page - 1)"
+        />
+        <span>{{ page }}</span>
+        <UButton
+          variant="ghost"
+          icon="i-lucide-chevron-right"
+          :aria-label="$t('portal.common.nextPage')"
+          :disabled="!hasNext"
+          @click="emit('page:next', page + 1)"
+        />
+      </div>
+      <nav v-if="position === 'top'" class="grid divide-y divide-portal-border">
+        <ULink
+          v-for="(item, index) in results"
+          :key="item.id"
+          :ref="(el: any) => itemRefs[item.id] = el"
+          class="block rounded p-2 text-sm"
+          active-class="bg-portal-selected"
+          :to="getResultRoute(item)"
+          @click="emit('select', { index, id: item.id })"
+        >
           <slot
             name="itemTitle"
             :item="item"
             :index="index"
           />
-        </template>
-        <template #subtitle>
-          <slot
-            name="itemSubtitle"
-            :item="item"
-            :index="index"
-          />
-        </template>
-        <template v-if="showCheck" #append="{ isActive }">
-          <VIcon v-if="isActive" color="accent">
-            {{ mdiCheck }}
-          </VIcon>
-        </template>
-      </VListItem>
-      <VDivider v-if="index !== perPage - 1" class="mx-2" />
+          <div class="text-portal-muted">
+            <slot
+              name="itemSubtitle"
+              :item="item"
+              :index="index"
+            />
+          </div>
+          <UIcon v-if="showCheck && String(item.id) === route.params.id" name="i-lucide-check" />
+        </ULink>
+      </nav>
     </template>
-  </VList>
-  <div class="d-flex align-center justify-space-around pt-1 pb-10">
-    <VBtn
-      variant="text"
-      size="small"
-      :icon="mdiChevronLeft"
-      :disabled="page <= 1"
-      @click="emit('page:previous', page + 1)"
-    />
-    {{ page }}
-    <VBtn
-      variant="text"
-      size="small"
-      :icon="mdiChevronRight"
-      :disabled="!hasNext"
-      @click="emit('page:next', page + 1)"
-    />
   </div>
 </template>

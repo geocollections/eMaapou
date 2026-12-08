@@ -30,7 +30,7 @@ export const useLocalities = defineStore(
       initHeaders: HEADERS_LOCALITY,
     });
 
-    const { filters, solrFilters, reset: resetFilters } = useFilters({
+    const { filters, solrFilters: fieldFilters, reset: resetFieldFilters } = useFilters({
       name: {
         value: [],
         type: "textList",
@@ -68,9 +68,26 @@ export const useLocalities = defineStore(
       } as RangeAltFilter,
     });
 
+    const hasGraphs = ref(false);
+    const depth = "(depth:[* TO *] OR depth_interval:[* TO *])";
+    const graphFilter = [
+      ["sample_data", depth],
+      ["analysis_results", `${depth} AND method_id:[* TO *] AND parameter_id:[* TO *]`],
+      ["attachment", "uuid_filename:*.las"],
+    ].map(([core, query]) => `_query_:"{!join from=locality_id fromIndex=${core} to=id_l}${query}"`).join(" OR ");
+    const solrFilters = computed(() => hasGraphs.value
+      ? [...fieldFilters.value, graphFilter]
+      : fieldFilters.value);
+
+    function resetFilters() {
+      resetFieldFilters();
+      hasGraphs.value = false;
+    }
+
     const routeQueryFiltersSchema = z.object({
       name: textParamParser,
       country: idParamParser(","),
+      hasGraphs: booleanParamParser,
       hasImage: rangeParamParser,
       stratigraphyAge: rangeParamParser,
       reference: idParamParser(";"),
@@ -91,6 +108,7 @@ export const useLocalities = defineStore(
         : params.sortBy;
 
       query.value = params.q;
+      hasGraphs.value = params.hasGraphs;
 
       Object.entries(filters.value).forEach(([key, filter]) => {
         filter.value = params[key as keyof typeof filters.value];
@@ -101,6 +119,7 @@ export const useLocalities = defineStore(
       q: stringValueParser,
       name: stringArrayValueParser,
       country: idValueParser(","),
+      hasGraphs: booleanValueParser,
       hasImage: rangeValueParser,
       reference: idValueParser(";"),
       stratigraphyAge: rangeValueParser,
@@ -116,6 +135,7 @@ export const useLocalities = defineStore(
         q: query.value,
         name: filters.value.name.value,
         country: filters.value.country.value,
+        hasGraphs: hasGraphs.value,
         hasImage: filters.value.hasImage.value,
         stratigraphyAge: filters.value.stratigraphyAge.value,
         reference: filters.value.reference.value,
@@ -130,6 +150,7 @@ export const useLocalities = defineStore(
       query,
       solrQuery,
       filters,
+      hasGraphs,
       solrFilters,
       solrSort,
       headers,

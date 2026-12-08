@@ -152,6 +152,7 @@
     "geologyAPI": "SARV Avalik API"
   },
   "locality": {
+    "viewPhotoDetails": "Vaata foto andmeid",
     "pageTitle": "Lokaliteedid",
     "landingCard": "lokaliteeti",
     "general": "Üldinfo",
@@ -257,6 +258,7 @@
     "description": "Kirjeldus"
   },
   "drillcoreBox": {
+    "viewDetails": "Vaata kasti andmeid",
     "id": "ID",
     "pageTitle": "Puursüdamiku kast",
     "drillcore": "Puursüdamik",
@@ -1124,6 +1126,7 @@
     "search": "Otsi",
     "imagePresence": "Pildi olemasolu",
     "anyImage": "Kõik",
+    "hasGraphs": "Graafikuga",
     "hasImage": "Koos pildiga",
     "withoutImage": "Pildita",
     "hasCoordinates": "Koos koordinaatidega",
@@ -1490,7 +1493,10 @@
       "readArticle": "Loe uudist"
     },
     "localitySearch": {
-      "intro": "Sirvi geoloogilisi leiukohti, nende nimesid ja riike ning stratigraafilisi vanusi ja viiteid."
+      "title": "Leiukohtade pildid",
+      "record": "Vaata leiukohta",
+      "note": "Foto suurendamiseks vali pilt. Leiukoha kirje avamiseks vali selle nimi.",
+      "intro": "Avasta geoloogilisi leiukohti kaardil või otsi neid nime ja riigi järgi. Geoloogilise vanuse järgi saad leida sama ajavahemiku leiukohti ning kirjandusviidetest nende kohta lähemalt lugeda."
     },
     "specimenSearch": {
       "intro": "Eksemplarid on geoloogilistes kogudes säilitatavad füüsilised objektid, näiteks fossiilid, kivimid ja mineraalid. Siit leiad nende kataloogikirjed, määrangud ja leiukohad ning olemasolu korral stratigraafilise teabe ja fotod.",

@@ -24,7 +24,7 @@ const props = defineProps<{
 
 const localePath = useLocalePath();
 const { t } = useI18n();
-const { $apiFetch, $translate, $formatDate } = useNuxtApp();
+const { $solrFetch, $apiFetch, $translate, $formatDate } = useNuxtApp();
 
 function relatedTab(routeName: string) {
   return props.relatedTabs.find(tab => tab.routeName === routeName);
@@ -41,9 +41,108 @@ function relatedProps(routeName: string) {
   return relatedTab(routeName)?.props ?? {};
 }
 
+const { data: previews } = await useAsyncData(
+  () => `locality-related-previews-${props.locality.id}`,
+  async () => {
+    async function previewPhotos(core: string, field: string, limit: number, extraFilters: string[] = []) {
+      const result = await $solrFetch<{ response: { docs: { filename: string; id: string }[] } }>(core, {
+        query: {
+          json: {
+            query: `locality_id:${props.locality.id}`,
+            filter: [`${field}:[* TO *]`, ...extraFilters],
+            fields: `id,filename:${field}`,
+            limit,
+            sort: "id asc",
+          },
+        },
+      });
+      return [
+        ...new Map(result.response.docs.filter(item => item.filename).map(item => [item.filename, item])).values(),
+      ];
+    }
+    async function samplePhotos() {
+      const result = await $solrFetch<{ response: { docs: { id: string }[] } }>("/sample", {
+        query: {
+          q: `locality_id:${props.locality.id} AND has_image:true`,
+          fl: "id",
+          rows: 8,
+          sort: "id asc",
+        },
+      });
+      const groups = await Promise.allSettled(result.response.docs.map(sample =>
+        $apiFetch<GeoloogiaListResponse<{ id: number; filename: string; mime_type?: { content_type: string } }>>(`/samples/${sample.id}/attachments/`, {
+          query: {
+            mime_type__content_type__istartswith: "image",
+            expand: "mime_type",
+            fields: "id,filename,mime_type.content_type",
+            limit: 8,
+          },
+        }),
+      ));
+      return groups.flatMap(group => group.status === "fulfilled"
+        ? group.value.results.filter(file => file.filename && file.mime_type?.content_type.startsWith("image"))
+        : []);
+    }
+    const [attachments, specimens, boxes, samples] = await Promise.allSettled([
+      relatedCount("locality-id-attachments")
+        ? previewPhotos("/attachment", "uuid_filename", 8, ["format_value:image*"])
+        : undefined,
+      relatedCount("locality-id-specimens")
+        ? previewPhotos("/specimen_image", "image", 24)
+        : undefined,
+      props.drillcore && relatedCount("locality-id-drillcore-boxes")
+        ? $apiFetch<GeoloogiaListResponse<{ id: number; image: string }>>(`/drillcores/${props.drillcore.id}/drillcore-boxes/`, {
+            query: {
+              image__isnull: false,
+              fields: "id,image",
+              ordering: "depth_start,id",
+              limit: 24,
+            },
+          }).then(result => result.results.filter(box => box.image).map(box => ({ id: box.id, filename: box.image })))
+        : undefined,
+      relatedCount("locality-id-samples")
+        ? samplePhotos()
+        : undefined,
+    ]);
+    return {
+      attachments: attachments.status === "fulfilled"
+        ? attachments.value
+        : undefined,
+      specimens: specimens.status === "fulfilled"
+        ? specimens.value
+        : undefined,
+      samples: samples.status === "fulfilled"
+        ? samples.value
+        : undefined,
+      boxes: boxes.status === "fulfilled"
+        ? boxes.value
+        : undefined,
+    };
+  },
+);
+
+const failedAttachmentPhotos = reactive(new Set<string>());
+const attachmentsOpen = ref(false);
+const attachmentImages = computed(() => (previews.value?.attachments ?? [])
+  .filter(photo => !failedAttachmentPhotos.has(photo.filename))
+  .map(photo => ({
+    id: Number(photo.id),
+    filename: photo.filename,
+    info: {
+      title: t("locality.viewPhotoDetails"),
+    },
+  })));
+const previewIndex = ref(0);
+const previewOpen = ref(false);
+function openAttachment(index: number) {
+  previewIndex.value = index;
+  previewOpen.value = true;
+}
+
 const literatureUrl = computed(() => {
   const localityName = $translate({ et: props.locality.name, en: props.locality.name_en });
-  return `https://kirjandus.geoloogia.info/reference/?localities=${encodeURIComponent(localityName ?? "")}`;
+  // The literature portal reads the locality filter from "localites".
+  return `https://kirjandus.geoloogia.info/reference/?localites=${encodeURIComponent(localityName ?? "")}`;
 });
 
 const type = computed(() => props.locality.type);
@@ -208,10 +307,18 @@ async function imageQuery({ item, rows, page }: { item: Locality; rows: number; 
   return { images: newImages, total: res.count, hasNext: !!res.next };
 }
 
+const missingPhotoCount = ref(0);
 const { images, total, nextImages } = useImages(imageQuery);
 
+const photoLoadFailed = ref(false);
 async function getMoreImages() {
-  await nextImages(props.locality);
+  photoLoadFailed.value = false;
+  try {
+    await nextImages(props.locality);
+  }
+  catch {
+    photoLoadFailed.value = true;
+  }
 }
 
 await getMoreImages();
@@ -245,10 +352,15 @@ const relatedCardUi = {
   <div class="mx-auto w-full max-w-360 space-y-5 px-4 pb-16 pt-8 sm:px-6 lg:px-10 lg:pt-10">
     <div
       class="grid grid-cols-1 items-start gap-5"
-      :class="{ 'lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]': images.length > 0 }"
+      :class="{ 'lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]': images.length > 0 && total > missingPhotoCount }"
     >
+      <PortalLoadError
+        v-if="photoLoadFailed && !images.length"
+        :message="$t('portal.specimenGallery.failed')"
+        @retry="getMoreImages"
+      />
       <UCard
-        v-if="images.length > 0"
+        v-if="images.length > 0 && total > missingPhotoCount"
         as="section"
         :ui="localityCardUi"
         class="min-w-0"
@@ -263,14 +375,16 @@ const relatedCardUi = {
             </h2>
           </div>
           <span class="text-sm tabular-nums text-portal-muted">
-            {{ images.length }} / {{ total }}
+            {{ images.length - missingPhotoCount }} / {{ total - missingPhotoCount }}
           </span>
         </div>
         <div class="p-4 sm:p-5">
           <ImageBar
+            featured
             :images="images"
             :total="total"
             @update="getMoreImages"
+            @missing="missingPhotoCount = $event"
           >
             <template #tooltipInfo="{ item }">
               <div v-if="item.info.author">
@@ -284,6 +398,12 @@ const relatedCardUi = {
                 </span>
                 <span v-else>{{ item.info.dateText }}</span>
               </div>
+              <NuxtLink
+                :to="localePath({ name: 'file-id', params: { id: item.id } })"
+                class="header-focus mt-2 inline-flex items-center gap-1 text-sm font-semibold text-portal-link underline underline-offset-2"
+              >
+                {{ $t("locality.viewPhotoDetails") }}
+              </NuxtLink>
             </template>
             <template #overlayInfo="{ item }">
               <div v-if="item.info.author">
@@ -297,53 +417,66 @@ const relatedCardUi = {
                 </span>
                 <span v-else>{{ item.info.dateText }}</span>
               </div>
+              <NuxtLink
+                :to="localePath({ name: 'file-id', params: { id: item.id } })"
+                class="header-focus mt-2 inline-flex items-center gap-1 text-sm font-semibold text-portal-link underline underline-offset-2"
+              >
+                {{ $t("locality.viewPhotoDetails") }}
+              </NuxtLink>
             </template>
           </ImageBar>
+          <PortalLoadError
+            v-if="photoLoadFailed"
+            :message="$t('portal.specimenGallery.failed')"
+            @retry="getMoreImages"
+          />
         </div>
       </UCard>
-      <UCard
-        as="section"
-        :ui="localityCardUi"
-        class="min-w-0"
-      >
-        <div class="border-b border-portal-border bg-portal-selected px-5 py-4 sm:px-6">
-          <p class="mb-1 text-[11px] font-semibold tracking-[0.12em] text-portal-muted uppercase">
-            {{ $t("portal.specimenDetail.recordDetails") }}
-          </p>
-          <h2 class="m-0 text-[19px] font-semibold tracking-[-0.015em] text-portal-heading">
-            {{ $t("locality.general") }}
-          </h2>
-        </div>
-        <dl class="m-0 grid grid-cols-1 px-5 sm:grid-cols-2 sm:gap-x-8 sm:px-6">
-          <div
-            v-for="field in localityFields"
-            :key="field.label"
-            class="min-w-0 border-b border-portal-border py-3 last:border-b-0"
-          >
-            <dt class="text-xs text-portal-muted">
-              {{ field.label }}
-            </dt>
-            <dd class="m-0 whitespace-pre-line wrap-anywhere text-sm text-portal-text">
-              <BaseLinkExternal
-                v-if="field.external && field.to"
-                :to="field.to"
-              >
-                {{ field.value }}
-              </BaseLinkExternal>
-              <ULink
-                v-else-if="field.to"
-                :to="field.to"
-                class="text-portal-link underline underline-offset-2"
-              >
-                {{ field.value }}
-              </ULink>
-              <template v-else>
-                {{ field.value }}
-              </template>
-            </dd>
+      <div class="grid min-w-0 gap-4">
+        <UCard
+          as="section"
+          :ui="localityCardUi"
+          class="min-w-0"
+        >
+          <div class="border-b border-portal-border bg-portal-selected px-5 py-4 sm:px-6">
+            <p class="mb-1 text-[11px] font-semibold tracking-[0.12em] text-portal-muted uppercase">
+              {{ $t("portal.specimenDetail.recordDetails") }}
+            </p>
+            <h2 class="m-0 text-[19px] font-semibold tracking-[-0.015em] text-portal-heading">
+              {{ $t("locality.general") }}
+            </h2>
           </div>
-        </dl>
-      </UCard>
+          <dl class="m-0 grid grid-cols-1 px-5 sm:grid-cols-2 sm:gap-x-8 sm:px-6">
+            <div
+              v-for="field in localityFields"
+              :key="field.label"
+              class="min-w-0 border-b border-portal-border py-3 last:border-b-0"
+            >
+              <dt class="text-xs text-portal-muted">
+                {{ field.label }}
+              </dt>
+              <dd class="m-0 whitespace-pre-line wrap-anywhere text-sm text-portal-text">
+                <BaseLinkExternal
+                  v-if="field.external && field.to"
+                  :to="field.to"
+                >
+                  {{ field.value }}
+                </BaseLinkExternal>
+                <ULink
+                  v-else-if="field.to"
+                  :to="field.to"
+                  class="text-portal-link underline underline-offset-2"
+                >
+                  {{ field.value }}
+                </ULink>
+                <template v-else>
+                  {{ field.value }}
+                </template>
+              </dd>
+            </div>
+          </dl>
+        </UCard>
+      </div>
     </div>
 
     <UCard
@@ -371,16 +504,13 @@ const relatedCardUi = {
         >
           {{ $translate({ et: locality.name, en: locality.name_en }) }}
         </ULink>
-        <span class="shrink-0 font-mono text-[11px] tabular-nums text-portal-muted">
-          {{ locality.latitude!.toFixed(4) }}, {{ locality.longitude!.toFixed(4) }}
-        </span>
       </div>
       <div
         v-if="showMap"
         class="mx-5 mt-4 overflow-hidden rounded-portal-card border border-portal-border ring-0 sm:mx-6"
       >
         <MapDetail
-          height="clamp(16rem, 42vh, 24rem)"
+          height="clamp(12rem, 26vh, 17rem)"
           :base-layer="mapBaseLayer"
           :overlays="mapOverlays"
           click-to-zoom
@@ -514,7 +644,7 @@ const relatedCardUi = {
           />
         </UCard>
       </div>
-      <div class="grid gap-3">
+      <div class="grid min-w-0 gap-3">
         <LocalityRelatedDataBlock
           v-if="relatedCount('locality-id-references') > 0"
           :title="t('locality.references', { number: relatedCount('locality-id-references') })"
@@ -527,21 +657,82 @@ const relatedCardUi = {
           :component="LocalityDescriptions"
           :component-props="relatedProps('locality-id-descriptions')"
         />
-        <LocalityRelatedDataBlock
-          v-if="relatedCount('locality-id-attachments') > 0"
-          :title="t('locality.attachments', { number: relatedCount('locality-id-attachments') })"
-          :component="LocalityAttachments"
-          :component-props="relatedProps('locality-id-attachments')"
-        />
+
+        <section v-if="relatedCount('locality-id-attachments') > 0" class="overflow-hidden rounded-portal-card border border-portal-border bg-portal-background shadow-sm">
+          <div class="relative flex items-center gap-4 px-5 py-4 sm:px-6">
+            <button
+              type="button"
+              class="header-focus shrink-0 font-semibold text-portal-heading after:absolute after:inset-0"
+              :aria-expanded="attachmentsOpen"
+              aria-controls="locality-attachments-panel"
+              @click="attachmentsOpen = !attachmentsOpen"
+            >
+              {{ t('locality.attachments', { number: relatedCount('locality-id-attachments') }) }}
+            </button>
+            <div class="relative flex min-w-0 items-center gap-2 overflow-x-auto p-1">
+              <button
+                v-for="(photo, index) in attachmentImages"
+                :key="photo.id"
+                type="button"
+                class="header-focus shrink-0 cursor-zoom-in overflow-hidden rounded-portal-control"
+                :aria-label="`${t('portal.photoViewer.imagePreview')} ${index + 1}`"
+                @click="openAttachment(index)"
+              >
+                <NuxtImg
+                  provider="geocollections"
+                  :src="photo.filename"
+                  :modifiers="{ size: 'medium' }"
+                  alt=""
+                  class="h-20 w-28 object-cover"
+                  @error="failedAttachmentPhotos.add(photo.filename)"
+                />
+              </button>
+            </div>
+            <span class="pointer-events-none ml-auto flex shrink-0 items-center" aria-hidden="true">
+              <UIcon
+                name="i-lucide-chevron-down"
+                class="text-portal-muted transition-transform"
+                :class="{ 'rotate-180': attachmentsOpen }"
+              />
+            </span>
+          </div>
+          <div
+            v-show="attachmentsOpen"
+            id="locality-attachments-panel"
+            class="border-t border-portal-border p-4"
+          >
+            <LocalityAttachments v-if="attachmentsOpen" />
+          </div>
+          <PortalPhotoViewer
+            v-if="previewOpen"
+            v-model="previewOpen"
+            large-preview
+            :images="attachmentImages"
+            :initial-slide="previewIndex"
+          >
+            <template #info="{ item }">
+              <NuxtLink
+                v-if="item"
+                :to="localePath({ name: 'file-id', params: { id: item.id } })"
+                class="text-portal-link underline"
+              >
+                {{ t('locality.viewPhotoDetails') }}
+              </NuxtLink>
+            </template>
+          </PortalPhotoViewer>
+        </section>
         <LocalityRelatedDataBlock
           v-if="relatedCount('locality-id-samples') > 0"
           :title="t('locality.samples', { number: relatedCount('locality-id-samples') })"
+          :photos="previews?.samples"
           :component="LocalitySamples"
           :component-props="relatedProps('locality-id-samples')"
         />
         <LocalityRelatedDataBlock
           v-if="relatedCount('locality-id-drillcore-boxes') > 0"
           :title="t('locality.drillcoreBoxes', { number: relatedCount('locality-id-drillcore-boxes') })"
+          :photos="previews?.boxes"
+          thumbnail-size="small"
           :component="LocalityDrillcoreBoxes"
           :component-props="relatedProps('locality-id-drillcore-boxes')"
         />
@@ -554,6 +745,7 @@ const relatedCardUi = {
         <LocalityRelatedDataBlock
           v-if="relatedCount('locality-id-specimens') > 0"
           :title="t('locality.specimens', { number: relatedCount('locality-id-specimens') })"
+          :photos="previews?.specimens"
           :component="LocalitySpecimens"
           :component-props="relatedProps('locality-id-specimens')"
         />
@@ -575,12 +767,25 @@ const relatedCardUi = {
           :component="LocalityAnalyses"
           :component-props="relatedProps('locality-id-analyses')"
         />
-        <LocalityRelatedDataBlock
+      </div>
+      <div class="mt-4">
+        <LocalityGraphs
           v-if="relatedCount('locality-id-graphs') > 0"
-          :title="t('locality.graphs', { number: relatedCount('locality-id-graphs') })"
-          :component="LocalityGraphs"
-          :component-props="relatedProps('locality-id-graphs')"
-        />
+          v-bind="relatedProps('locality-id-graphs')"
+          :locality-object="locality"
+          embedded
+          aria-labelledby="locality-graphs-title"
+          class="min-w-0 overflow-hidden rounded-portal-card border border-portal-border bg-portal-background"
+        >
+          <h3 id="locality-graphs-title" class="m-0 flex items-center gap-3 border-b border-portal-border bg-portal-mint/60 px-5 py-4 font-semibold text-portal-heading">
+            <UIcon
+              name="i-lucide-chart-no-axes-combined"
+              class="size-5 text-portal-primary"
+              aria-hidden="true"
+            />
+            {{ t('locality.graphs', { number: relatedCount('locality-id-graphs') }) }}
+          </h3>
+        </LocalityGraphs>
       </div>
     </section>
   </div>

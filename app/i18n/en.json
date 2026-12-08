@@ -147,6 +147,7 @@
     "sarvAPI": "Public API"
   },
   "locality": {
+    "viewPhotoDetails": "View photo details",
     "pageTitle": "Localities",
     "landingCard": "localities",
     "general": "General info",
@@ -252,6 +253,7 @@
     "localityDepth": "Depth (m)"
   },
   "drillcoreBox": {
+    "viewDetails": "View box details",
     "id": "ID",
     "pageTitle": "Drillcore boxes",
     "drillcore": "Drillcore",
@@ -1119,6 +1121,7 @@
     "search": "Search",
     "imagePresence": "Image presence",
     "anyImage": "Any",
+    "hasGraphs": "With graphs",
     "hasImage": "With image",
     "withoutImage": "Without image",
     "hasCoordinates": "With coordinates",
@@ -1490,7 +1493,10 @@
       "readArticle": "Read article"
     },
     "localitySearch": {
-      "intro": "Explore geological localities, their names and countries, together with age and reference information."
+      "title": "Locality images",
+      "record": "View locality",
+      "note": "Enlarge a photograph or select the locality name to explore its record.",
+      "intro": "Explore geological localities on the map or search by name and country. Filter by geological age to find sites from the same interval, or follow references to learn more about a locality."
     },
     "specimenSearch": {
       "intro": "Specimens are physical objects preserved in geological collections, such as fossils, rocks and minerals. Explore their catalogue records, identifications and collection localities, with stratigraphic information and photographs where available.",
