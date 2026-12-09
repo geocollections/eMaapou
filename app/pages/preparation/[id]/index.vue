@@ -26,50 +26,43 @@ await getMoreImages();
 </script>
 
 <template>
-  <VContainer style="margin: initial">
-    <VRow v-if="images.length > 0">
-      <VCol>
-        <ImageBar
-          :images="images"
-          :total="total"
-          @update="getMoreImages"
-        >
-          <template #tooltipInfo="{ item }">
-            <div v-if="item.info.author">
-              <span class="font-weight-bold">{{ $t("photo.author") }}: </span>
-              <span>{{ item.info.author }}</span>
-            </div>
-            <div v-if="item.info.date || item.info.dateText">
-              <span class="font-weight-bold">{{ $t("photo.date") }}: </span>
-              <span v-if="item.info.date">
-                {{ $formatDate(item.info.date) }}
-              </span>
-              <span v-else>{{ item.info.dateText }}</span>
-            </div>
-          </template>
-          <template #overlayInfo="{ item }">
-            <div v-if="item.info.author">
-              <span class="font-weight-bold">{{ $t("photo.author") }}: </span>
-              <span>{{ item.info.author }}</span>
-            </div>
-            <div v-if="item.info.date || item.info.dateText">
-              <span class="font-weight-bold">{{ $t("photo.date") }}: </span>
-              <span v-if="item.info.date">
-                {{ $formatDate(item.info.date) }}
-              </span>
-              <span v-else>{{ item.info.dateText }}</span>
-            </div>
-          </template>
-        </ImageBar>
-      </VCol>
-    </VRow>
-    <VRow>
-      <VCol
-        :sm="12"
-        :md="6"
-        :lg="7"
-        :xl="5"
+  <div class="py-4">
+    <div v-if="images.length > 0" class="mb-6">
+      <ImageBar
+        :images="images"
+        :total="total"
+        @update="getMoreImages"
       >
+        <template #tooltipInfo="{ item }">
+          <div v-if="item.info.author">
+            <span class="font-bold">{{ $t("photo.author") }}: </span>
+            <span>{{ item.info.author }}</span>
+          </div>
+          <div v-if="item.info.date || item.info.dateText">
+            <span class="font-bold">{{ $t("photo.date") }}: </span>
+            <span v-if="item.info.date">
+              {{ $formatDate(item.info.date) }}
+            </span>
+            <span v-else>{{ item.info.dateText }}</span>
+          </div>
+        </template>
+        <template #overlayInfo="{ item }">
+          <div v-if="item.info.author">
+            <span class="font-bold">{{ $t("photo.author") }}: </span>
+            <span>{{ item.info.author }}</span>
+          </div>
+          <div v-if="item.info.date || item.info.dateText">
+            <span class="font-bold">{{ $t("photo.date") }}: </span>
+            <span v-if="item.info.date">
+              {{ $formatDate(item.info.date) }}
+            </span>
+            <span v-else>{{ item.info.dateText }}</span>
+          </div>
+        </template>
+      </ImageBar>
+    </div>
+    <div class="grid gap-6 min-[960px]:grid-cols-12">
+      <div class="min-w-0 min-[960px]:col-span-6 min-[1280px]:col-span-7 min-[1920px]:col-span-5">
         <BaseTable class="border rounded">
           <TableRow
             :title="$t('preparation.preparation_number')"
@@ -165,8 +158,8 @@ await getMoreImages();
             :value="preparation.remarks"
           />
         </BaseTable>
-      </VCol>
-      <VCol :xl="4">
+      </div>
+      <div class="min-w-0 min-[960px]:col-span-6 min-[1280px]:col-span-5 min-[1920px]:col-span-4">
         <BaseTable class="border rounded">
           <TableRow
             v-if="sample"
@@ -204,7 +197,7 @@ await getMoreImages();
             :value="sample?.date_collected || sample?.date_collected_text"
           />
         </BaseTable>
-      </VCol>
-    </VRow>
-  </VContainer>
+      </div>
+    </div>
+  </div>
 </template>

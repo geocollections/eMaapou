@@ -74,14 +74,9 @@ const mapOverlays = computed(() => {
 </script>
 
 <template>
-  <VContainer style="margin: initial">
-    <VRow>
-      <VCol
-        :sm="12"
-        :md="6"
-        :lg="7"
-        :xl="5"
-      >
+  <div class="py-4">
+    <div class="grid gap-6 min-[960px]:grid-cols-12">
+      <div class="min-w-0 min-[960px]:col-span-6 min-[1280px]:col-span-7 min-[1920px]:col-span-5">
         <BaseTable class="border rounded">
           <TableRow
             v-if="stratigraphy.parent"
@@ -244,12 +239,10 @@ const mapOverlays = computed(() => {
             :value="$formatDate(stratigraphy.date_changed)"
           />
         </BaseTable>
-      </VCol>
-      <VCol
+      </div>
+      <div
         v-if="data.stratotypeCount > 0 || stratigraphyMarkers.length > 0"
-        :md="6"
-        :lg="5"
-        :xl="4"
+        class="min-w-0 min-[960px]:col-span-6 min-[1280px]:col-span-5 min-[1920px]:col-span-4"
       >
         <DataTableStratigraphyStratotype
           v-if="data.stratotypeCount > 0"
@@ -269,7 +262,7 @@ const mapOverlays = computed(() => {
           height="300px"
           :markers="stratigraphyMarkers"
         />
-      </VCol>
-    </VRow>
-  </VContainer>
+      </div>
+    </div>
+  </div>
 </template>
