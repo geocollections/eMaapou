@@ -1,10 +1,7 @@
 <script setup lang="ts">
 import {
-  mdiBug,
   mdiChevronRight,
-  mdiFlaskOutline,
   mdiMagnify,
-  mdiMapMarkerRadiusOutline,
   mdiOpenInNew,
 } from "@mdi/js";
 import {
@@ -47,31 +44,28 @@ const copy = computed(() => ({
 }));
 const categories = computed(() => [
   {
-    id: "collections",
+    id: "collections" as const,
     title: copy.value.collections,
     description: copy.value.collectionsText,
     route: "specimen",
-    icon: mdiBug,
     links: BROWSE_TAXON_LIST.filter(
       item => item.routeName !== "stratigraphy",
     ),
   },
   {
-    id: "research",
+    id: "research" as const,
     title: copy.value.research,
     description: copy.value.researchText,
     route: "sample",
-    icon: mdiFlaskOutline,
     links: BROWSE_LAB_LIST.filter(item =>
       ["sample", "analytical-data", "dataset"].includes(item.routeName),
     ),
   },
   {
-    id: "places",
+    id: "places" as const,
     title: copy.value.places,
     description: copy.value.placesText,
     route: "locality",
-    icon: mdiMapMarkerRadiusOutline,
     links: [
       ...BROWSE_GEOLOGY_LIST.filter(item =>
         ["locality", "drillcore"].includes(item.routeName),
@@ -119,17 +113,16 @@ useSeoMeta({
     class="flex min-h-screen flex-col bg-portal-background font-sans text-portal-text"
   >
     <AppBar />
-    <UContainer
-      as="main"
-      class="w-full max-w-7xl px-4 pt-8 pb-4 sm:px-6 lg:px-8 lg:pt-10 lg:pb-6"
+    <main
+      class="portal-content-width pt-8 pb-4 lg:pt-10 lg:pb-6"
     >
       <section
         aria-labelledby="home-title"
-        class="relative isolate rounded-portal-card"
+        class="relative isolate overflow-hidden rounded-portal-card border border-portal-border bg-portal-mint"
       >
         <div
           v-if="photoAvailable"
-          class="pointer-events-none absolute inset-0 overflow-hidden rounded-portal-card"
+          class="pointer-events-none absolute inset-x-0 top-0 h-32 sm:h-40 md:inset-y-0 md:right-0 md:left-auto md:h-full md:w-[49%]"
           aria-hidden="true"
         >
           <img
@@ -139,26 +132,40 @@ useSeoMeta({
             width="2000"
             height="1333"
             fetchpriority="high"
-            class="h-full w-full object-cover object-[65%_50%] opacity-25 mask-[linear-gradient(to_right,transparent_0%,black_100%)] lg:opacity-100 lg:mask-[linear-gradient(to_right,transparent_0%,transparent_30%,black_78%)]"
+            class="h-full w-full object-cover object-[65%_50%] mask-[linear-gradient(to_bottom,black_50%,transparent)] md:mask-none"
             @error="photoAvailable = false"
           >
-        </div>
-        <div class="relative max-w-170 py-8 sm:py-10 lg:py-14">
-          <span aria-hidden="true" class="mb-6 block h-1 w-12 rounded-full bg-portal-primary" />
-          <h1
-            id="home-title"
-            class="mb-5 max-w-155 text-[32px] leading-[1.15] font-bold tracking-[-0.035em] text-portal-heading lg:text-5xl"
+          <svg
+            viewBox="0 0 120 400"
+            preserveAspectRatio="none"
+            class="absolute inset-y-0 -left-px hidden h-full w-[22%] md:block"
+            aria-hidden="true"
           >
-            <span class="block text-[1.2em]">{{ t('portal.site.brand') }}</span>
-            <span class="block">{{ copy.title.split('\n')[1] }}</span>
+            <path d="M0 0h104c-9 49-46 61-42 105s27 59 12 104-50 73-43 113 20 55 15 78H0Z" class="fill-locality-limestone" />
+            <path d="M0 0h92c-10 45-46 66-41 107s24 57 11 99-50 77-44 117 20 57 16 77H0Z" class="fill-locality-hillside" />
+            <path d="M0 0h77c-8 43-45 67-40 110s26 57 12 96S4 277 6 317s16 61 12 83H0Z" class="fill-portal-mint" />
+            <path
+              d="M96 0c-8 45-46 65-41 106s26 59 12 100-49 77-43 116 21 59 16 78"
+              class="fill-none stroke-locality-strata/65"
+              vector-effect="non-scaling-stroke"
+            />
+          </svg>
+        </div>
+        <div
+          class="relative px-5 pb-7 sm:px-8 sm:pb-9 md:w-[55%] md:py-10 lg:px-12 lg:py-14 xl:px-16"
+          :class="photoAvailable ? 'pt-28 sm:pt-36' : 'pt-7 sm:pt-9'"
+        >
+          <h1 id="home-title" class="mb-5 text-portal-heading">
+            <span class="block text-5xl leading-none font-bold tracking-[-.055em] sm:text-6xl lg:text-7xl">{{ t('portal.site.brand') }}</span>
+            <span class="mt-3 block text-xl leading-tight font-medium tracking-tight sm:text-2xl lg:text-3xl">{{ copy.title.split('\n')[1] }}</span>
           </h1>
-          <p class="mb-8 max-w-130 text-base leading-7 text-portal-text">
+          <p class="mb-7 max-w-[50ch] text-base leading-relaxed text-portal-text lg:mb-8">
             {{ copy.intro }}
           </p>
           <form
             role="search"
             :aria-label="copy.search"
-            class="flex w-full items-center gap-2 rounded-portal-control border border-portal-border-hover bg-portal-background p-1 shadow-[0_8px_28px_-16px_rgba(16,33,58,0.3)] focus-within:outline-3 focus-within:outline-offset-3 focus-within:outline-portal-focus"
+            class="flex w-full max-w-[38rem] items-center gap-2 rounded-xl border border-portal-border bg-portal-background p-1 shadow-[0_8px_28px_-16px_rgba(16,33,58,0.3)] focus-within:outline-3 focus-within:outline-offset-3 focus-within:outline-portal-focus"
             @submit.prevent="search"
           >
             <label class="sr-only" for="home-search">{{ copy.search }}</label>
@@ -207,11 +214,11 @@ useSeoMeta({
         </h2>
         <div class="grid gap-4 md:grid-cols-3">
           <UCard
-            v-for="(category, index) in categories"
+            v-for="category in categories"
             :key="category.id"
             as="article"
             :ui="{
-              root: ['h-full rounded-portal-card border border-portal-border shadow-none ring-0 transition-[border-color,box-shadow] duration-200 hover:border-portal-primary/40 hover:shadow-[0_12px_32px_-24px_rgba(16,33,58,0.35)] focus-within:border-portal-focus', index === 0 ? 'bg-portal-mint/60' : index === 1 ? 'bg-portal-subtle' : 'bg-portal-selected'].join(' '),
+              root: 'h-full rounded-portal-card border border-portal-border shadow-none ring-0 transition-[border-color,box-shadow] duration-200 hover:border-portal-primary/40 hover:shadow-[0_12px_32px_-24px_rgba(16,33,58,0.35)] focus-within:border-portal-focus bg-portal-subtle',
               body: 'flex h-full flex-col p-6 sm:p-7',
             }"
           >
@@ -220,19 +227,7 @@ useSeoMeta({
               :to="localePath({ name: category.route })"
               class="header-focus group flex min-h-11 items-center gap-3 rounded-portal-control text-portal-heading no-underline"
             >
-              <span
-                class="grid size-11 shrink-0 place-items-center rounded-portal-card bg-portal-mint text-portal-link"
-                aria-hidden="true"
-              >
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="currentColor"
-                  focusable="false"
-                  class="size-7"
-                >
-                  <path :d="category.icon" />
-                </svg>
-              </span>
+              <BrowseCategoryIllustration :category="category.id" class="h-14 w-[4.5rem] shrink-0" />
               <h3
                 class="text-xl leading-snug font-semibold tracking-tight group-hover:text-portal-link group-hover:underline group-hover:underline-offset-4"
               >
@@ -253,7 +248,7 @@ useSeoMeta({
                 :key="item.routeName"
                 raw
                 :to="localePath({ name: item.routeName })"
-                class="header-focus inline-flex min-h-11 items-center rounded-portal-control bg-portal-background/80 px-3 text-sm font-medium text-portal-link transition-colors hover:bg-portal-background"
+                class="header-focus inline-flex min-h-11 items-center rounded-portal-control bg-portal-background/80 px-3 text-sm font-medium text-portal-link transition-colors hover:bg-portal-primary hover:text-white focus-visible:bg-portal-primary focus-visible:text-white"
               >
                 {{ $t(item.label) }}
               </ULink>
@@ -332,7 +327,7 @@ useSeoMeta({
           </ul>
         </UCard>
       </div>
-    </UContainer>
+    </main>
     <AppFooter />
   </div>
 </template>
