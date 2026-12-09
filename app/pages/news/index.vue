@@ -165,9 +165,8 @@ useHead(() => ({ title: copy.value.title }));
     <AppBar
       class="portal-responsive-header"
     />
-    <UContainer
-      as="main"
-      class="portal-news-container"
+    <main
+      class="portal-content-width flex-1 pt-6 pb-10 lg:pb-12"
     >
       <nav
         :aria-label="t('portal.common.breadcrumb')"
@@ -464,7 +463,7 @@ useHead(() => ({ title: copy.value.title }));
           </nav>
         </template>
       </section>
-    </UContainer>
+    </main>
     <AppFooter />
   </div>
 </template>
