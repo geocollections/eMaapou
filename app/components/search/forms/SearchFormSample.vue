@@ -2,11 +2,14 @@
 import type { ComponentExposed } from "vue-component-type-helpers";
 import { FilterInputAutocomplete, FilterInputHierarchy } from "#components";
 
+defineProps<{ imageView?: boolean }>();
 const emit = defineEmits<{
   update: [];
   reset: [];
   submit: [];
 }>();
+
+const { t } = useI18n();
 
 const samplesStore = useSamples();
 const { filters, query, solrQuery, solrFilters } = storeToRefs(samplesStore);
@@ -81,96 +84,115 @@ function handleSubmit() {
 </script>
 
 <template>
-  <div>
-    <VForm class="pb-10" @submit.prevent="handleSubmit">
-      <SearchFormInput v-model="query" />
-      <SearchActions class="mb-3" @click="handleReset" />
-      <FilterInputCheckbox
-        v-model="filters.hasImage.value"
-        :label="$t('filters.hasImage')"
+  <form class="portal-filter-form" @submit.prevent="handleSubmit">
+    <UFormField
+      :label="t('sample.pageTitle')"
+      :description="t('portal.common.searchWithEnter')"
+      class="mb-2 px-1"
+      :ui="{ label: 'text-[13px] text-portal-text', description: 'text-xs text-portal-muted' }"
+    >
+      <UInput
+        v-model="query"
+        type="search"
+        :placeholder="t('filters.sampleNumber')"
+        color="neutral"
+        class="w-full"
+        :ui="{ base: 'min-h-11 rounded-portal-control ring-portal-border' }"
+      />
+    </UFormField>
+    <UCheckbox
+      :model-value="imageView || filters.hasImage.value"
+      :disabled="imageView"
+      :label="$t('filters.hasImage')"
+      class="px-1 py-1.5"
+      @update:model-value="filters.hasImage.value = !!$event; handleUpdate()"
+    />
+    <UCheckbox
+      v-model="filters.hasCoordinates.value"
+      :label="$t('filters.hasCoordinates')"
+      class="px-1 py-1.5"
+      @update:model-value="handleUpdate()"
+    />
+    <p class="portal-filter-hint">
+      {{ t('portal.common.filtersApplyImmediately') }}
+    </p>
+    <USeparator />
+    <div class="portal-filter-list">
+      <FilterInputText
+        v-model="filters.number.value"
+        :title="$t('filters.sampleNumber')"
+        value="number"
         @update:model-value="handleUpdate()"
       />
-      <FilterInputCheckbox
-        v-model="filters.hasCoordinates.value"
-        :label="$t('filters.hasCoordinates')"
+      <FilterInputAutocomplete
+        ref="filterLocality"
+        v-model="filters.locality.value"
+        :title="$t('filters.locality')"
+        :query-function="suggestLocality"
+        :hydration-function="hydrateLocality"
+        value="locality"
+        @update:model-value="handleUpdate('locality')"
+      />
+      <FilterInputRange
+        v-model="filters.depth.value"
+        :title="$t('filters.depth')"
+        value="depth"
+        number-type="float"
         @update:model-value="handleUpdate()"
       />
-      <VDivider class="mx-2" />
-      <VExpansionPanels
-        variant="accordion"
-        class="px-2"
-        multiple
+      <FilterInputHierarchy
+        ref="filterStratigraphy"
+        v-model="filters.stratigraphy.value"
+        root-value="1"
+        :title="$t('filters.stratigraphyHierarchy')"
+        :hydration-function="hydrateStratigraphy"
+        :get-children="getStratigraphyChildren"
+        :suggestion-function="suggestStratigraphy"
+        value="stratigraphy"
+        @update:model-value="handleUpdate('stratigraphy')"
+      />
+      <FilterInputHierarchy
+        ref="filterRock"
+        v-model="filters.rock.value"
+        root-value=""
+        :title="$t('filters.rockHierarchy')"
+        :hydration-function="hydrateRock"
+        :get-children="getRockChildren"
+        :suggestion-function="suggestRock"
+        value="rock"
+        @update:model-value="handleUpdate('rock')"
+      />
+      <FilterInputAutocomplete
+        ref="filterCollector"
+        v-model="filters.collector.value"
+        :title="$t('filters.collector')"
+        :query-function="suggestCollector"
+        :hydration-function="hydrateCollector"
+        value="collector"
+        @update:model-value="handleUpdate('collector')"
+      />
+      <FilterInputAutocomplete
+        ref="filterInstitution"
+        v-model="filters.institution.value"
+        :title="$t('filters.institution')"
+        :query-function="suggestInstitution"
+        :hydration-function="hydrateInstitution"
+        :per-page="-1"
+        value="institution"
+        @update:model-value="handleUpdate('institution')"
+      />
+    </div>
+    <div class="portal-filter-actions">
+      <UButton
+        color="neutral"
+        variant="outline"
+        class="portal-filter-clear"
+        @click="handleReset"
       >
-        <FilterInputText
-          v-model="filters.number.value"
-          :title="$t('filters.sampleNumber')"
-          value="number"
-          @update:model-value="handleUpdate()"
-        />
-        <FilterInputAutocomplete
-          ref="filterLocality"
-          v-model="filters.locality.value"
-          :title="$t('filters.locality')"
-          :query-function="suggestLocality"
-          :hydration-function="hydrateLocality"
-          value="locality"
-          @update:model-value="handleUpdate('locality')"
-        />
-        <FilterMap
-          v-model="filters.geometry.value"
-          value="map"
-          @update:model-value="handleUpdate()"
-        />
-        <FilterInputRange
-          v-model="filters.depth.value"
-          :title="$t('filters.depth')"
-          value="depth"
-          number-type="float"
-          @update:model-value="handleUpdate()"
-        />
-        <FilterInputHierarchy
-          ref="filterStratigraphy"
-          v-model="filters.stratigraphy.value"
-          root-value="1"
-          :title="$t('filters.stratigraphyHierarchy')"
-          :hydration-function="hydrateStratigraphy"
-          :get-children="getStratigraphyChildren"
-          :suggestion-function="suggestStratigraphy"
-          value="stratigraphy"
-          @update:model-value="handleUpdate('stratigraphy')"
-        />
-        <FilterInputHierarchy
-          ref="filterRock"
-          v-model="filters.rock.value"
-          root-value=""
-          :title="$t('filters.rockHierarchy')"
-          :hydration-function="hydrateRock"
-          :get-children="getRockChildren"
-          :suggestion-function="suggestRock"
-          value="rock"
-          @update:model-value="handleUpdate('rock')"
-        />
-        <FilterInputAutocomplete
-          ref="filterCollector"
-          v-model="filters.collector.value"
-          :title="$t('filters.collector')"
-          :query-function="suggestCollector"
-          :hydration-function="hydrateCollector"
-          value="collector"
-          @update:model-value="handleUpdate('collector')"
-        />
-        <FilterInputAutocomplete
-          ref="filterInstitution"
-          v-model="filters.institution.value"
-          :title="$t('filters.institution')"
-          :query-function="suggestInstitution"
-          :hydration-function="hydrateInstitution"
-          :per-page="-1"
-          value="institution"
-          @update:model-value="handleUpdate('institution')"
-        />
-      </VExpansionPanels>
-      <VDivider class="mx-2" />
-    </VForm>
-  </div>
+        {{ $t('common.resetSearch') }}
+      </UButton><UButton type="submit" class="portal-filter-submit">
+        {{ $t('common.searchCommand') }}
+      </UButton>
+    </div>
+  </form>
 </template>
