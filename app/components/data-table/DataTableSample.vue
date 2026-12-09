@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import BaseDataTable from "~/components/base/BaseDataTable.vue";
+import PortalDataTable from "~/components/PortalDataTable.vue";
+
 const props = withDefaults(defineProps<{ modern?: boolean }>(), { modern: false });
 const localePath = useLocalePath();
 const img = useImage();
@@ -31,7 +34,9 @@ const tableAttrs = useBaseDataTableAttrs();
 </script>
 
 <template>
-  <BaseDataTable
+  <component
+    :is="props.modern ? PortalDataTable : BaseDataTable"
+    :mobile-cards="props.modern"
     v-bind="tableAttrs"
     :modern="props.modern"
     :item-to="(item) => localePath({ name: 'sample-id', params: { id: item.id } })"
@@ -119,7 +124,7 @@ const tableAttrs = useBaseDataTableAttrs();
       </span>
     </template>
     <template #item.image="{ item }">
-      <div class="d-flex align-center">
+      <div class="flex items-center">
         <ThumbnailImage
           v-if="item.image"
           class="my-1"
@@ -130,12 +135,12 @@ const tableAttrs = useBaseDataTableAttrs();
             openOverlay(item)
           "
         />
-        <span v-if="item.image_count > 1" class="pl-1 text-medium-emphasis font-weight-medium">
+        <span v-if="item.image_count > 1" class="pl-1 text-portal-muted font-medium">
           +{{ item.image_count - 1 }}
         </span>
       </div>
     </template>
-  </BaseDataTable>
+  </component>
   <ImageOverlay
     ref="imageOverlay"
     v-model="showOverlay"
@@ -146,11 +151,11 @@ const tableAttrs = useBaseDataTableAttrs();
   >
     <template #overlayInfo="{ item }">
       <div v-if="item.info.author">
-        <span class="font-weight-bold">{{ $t("photo.author") }}: </span>
+        <span class="font-bold">{{ $t("photo.author") }}: </span>
         <span>{{ item.info.author }}</span>
       </div>
       <div v-if="item.info.date || item.info.dateText">
-        <span class="font-weight-bold">{{ $t("photo.date") }}: </span>
+        <span class="font-bold">{{ $t("photo.date") }}: </span>
         <span v-if="item.info.date">
           {{ $formatDate(item.info.date) }}
         </span>
