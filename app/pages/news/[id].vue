@@ -120,9 +120,8 @@ useHead(() => ({ title: `${title.value} | ${copy.value.news}` }));
     <AppBar
       class="max-[700px]:[&>div]:gap-0 max-[700px]:[&>div]:px-1 max-[700px]:[&_.header-control]:px-1"
     />
-    <UContainer
-      as="main"
-      class="w-full max-w-3xl flex-1 px-4 pt-6 pb-10 sm:px-6 lg:px-8 lg:pb-12"
+    <main
+      class="portal-content-width flex-1 pt-6 pb-10 lg:pb-12"
     >
       <nav
         :aria-label="t('portal.common.breadcrumb')"
@@ -229,7 +228,7 @@ useHead(() => ({ title: `${title.value} | ${copy.value.news}` }));
         </UButton>
       </div>
       <template v-else-if="news">
-        <article aria-labelledby="news-title" class="w-full">
+        <article aria-labelledby="news-title" class="w-full max-w-prose">
           <header class="mb-8 border-b border-portal-border pb-6 md:pb-8">
             <h1
               id="news-title"
@@ -284,7 +283,7 @@ useHead(() => ({ title: `${title.value} | ${copy.value.news}` }));
           />
         </section>
       </template>
-    </UContainer>
+    </main>
     <AppFooter />
   </div>
 </template>

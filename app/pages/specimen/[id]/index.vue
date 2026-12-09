@@ -977,7 +977,7 @@ const mapOverlays = computed(() => {
 </script>
 
 <template>
-  <div class="mx-auto w-full max-w-360 px-4 pb-16 pt-8 sm:px-6 lg:px-10 lg:pt-10">
+  <div class="portal-content-width pb-16 pt-8 lg:pt-10">
     <div
       v-if="hasSupplementaryError"
       class="mb-5 flex flex-wrap items-center gap-3 rounded-portal-card border border-portal-border px-5 py-3 text-sm"

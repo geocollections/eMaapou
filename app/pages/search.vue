@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { Tab } from "~/composables/useTabs";
-import { mdiMagnify } from "@mdi/js";
 import orderBy from "lodash/orderBy";
 
 const { $solrFetch } = useNuxtApp();
@@ -237,46 +236,25 @@ useHead({
 </script>
 
 <template>
-  <VMain>
-    <VContainer
-      class="pt-1 pb-10 px-0"
-      style="height: 100%"
-      :fluid="true"
-    >
-      <div>
-        <VRow
-          no-gutters
-          justify="center"
-          align="center"
-        >
-          <VCol class="my-4 mx-2">
-            <BaseHeader :icon="mdiMagnify">
-              <template #title>
-                <I18nT keypath="quickSearch.title" tag="div">
-                  <template #query>
-                    <b v-text="route.query.q" />
-                  </template>
-                </I18nT>
-              </template>
-            </BaseHeader>
-          </VCol>
-        </VRow>
-        <VRow no-gutters>
-          <VCol class="mx-4">
-            <ButtonTabs :tabs="data.tabs" />
-          </VCol>
-        </VRow>
-        <div v-if="noResults">
-          <div class="mt-4 text-h4 text-center">
-            {{ $t("quickSearch.noResults") }}
-          </div>
-        </div>
-        <NuxtPage
-          class="border-t border-b"
-          :query="query"
-          keep-alive
-        />
-      </div>
-    </VContainer>
-  </VMain>
+  <div class="min-h-full pt-1 pb-10">
+    <h1 class="mx-2 my-4 flex items-center gap-2 text-3xl font-medium">
+      <UIcon name="i-lucide-search" aria-hidden="true" />
+      <I18nT keypath="quickSearch.title" tag="span">
+        <template #query>
+          <b v-text="route.query.q" />
+        </template>
+      </I18nT>
+    </h1>
+    <div class="mx-4">
+      <ButtonTabs :tabs="data.tabs" />
+    </div>
+    <p v-if="noResults" class="mt-4 text-center text-3xl">
+      {{ $t("quickSearch.noResults") }}
+    </p>
+    <NuxtPage
+      class="border-y"
+      :query="query"
+      keep-alive
+    />
+  </div>
 </template>

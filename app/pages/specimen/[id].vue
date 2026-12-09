@@ -281,44 +281,47 @@ useSeoMeta({
 <template>
   <TemplateDetail :show-similar="false" :top-padding="0">
     <template #title>
-      <div class="border-b border-portal-border bg-portal-background">
-        <div class="mx-auto w-full max-w-360 px-4 pt-5 pb-8 sm:px-6 lg:px-10">
-          <nav class="mb-5 flex flex-wrap items-center gap-2 text-[13px] text-portal-muted" :aria-label="t('portal.specimenDetail.breadcrumb')">
-            <ULink :to="localePath('/')" class="text-portal-link no-underline hover:underline">
-              {{ t('portal.common.home') }}
-            </ULink>
-            <span aria-hidden="true">/</span>
-            <ULink :to="localePath({ path: '/specimen', query: getQueryParams() })" class="text-portal-link no-underline hover:underline">
-              {{ $t("common.specimen") }}
-            </ULink>
-            <span aria-hidden="true">/</span>
-            <span aria-current="page" class="text-portal-text">{{ $t("common.specimen") }}&nbsp;{{ title }}</span>
-          </nav>
-          <div class="flex flex-wrap items-end justify-between gap-6 border-l-[3px] border-portal-primary pl-5 sm:pl-7">
-            <div class="min-w-0">
-              <h1 class="m-0 text-[34px] leading-[1.1] font-semibold tracking-[-0.035em] text-portal-heading sm:text-[44px]">
-                <span class="align-baseline tracking-normal text-portal-link">{{ $t("common.specimen") }}</span>&nbsp;<span>{{ title }}</span>
-              </h1>
-              <div v-if="(isRock && titleAlt) || (isTaxon && titleAlt)" class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-[30px] leading-tight text-portal-muted sm:text-[40px]">
-                <span v-if="isRock && titleAlt" class="font-medium text-portal-heading">{{ titleAlt }}</span>
-                <span v-if="isTaxon && titleAlt" class="font-medium text-portal-heading">{{ data.specimenAlt?.taxon }}</span>
+      <div class="relative isolate overflow-hidden bg-portal-background">
+        <div class="portal-content-width">
+          <div class="relative pt-5 pb-8">
+            <DetailHeaderStrata />
+            <nav class="relative mb-5 flex flex-wrap items-center gap-2 text-[13px] text-portal-muted" :aria-label="t('portal.specimenDetail.breadcrumb')">
+              <ULink :to="localePath('/')" class="text-portal-link no-underline hover:underline">
+                {{ t('portal.common.home') }}
+              </ULink>
+              <span aria-hidden="true">/</span>
+              <ULink :to="localePath({ path: '/specimen', query: getQueryParams() })" class="text-portal-link no-underline hover:underline">
+                {{ $t("common.specimen") }}
+              </ULink>
+              <span aria-hidden="true">/</span>
+              <span aria-current="page" class="text-portal-text">{{ $t("common.specimen") }}&nbsp;{{ title }}</span>
+            </nav>
+            <div class="relative flex flex-wrap items-end justify-between gap-6 border-l-[3px] border-portal-primary pl-5 sm:pl-7">
+              <div class="min-w-0">
+                <h1 class="m-0 text-[34px] leading-[1.1] font-semibold tracking-[-0.035em] text-portal-heading sm:text-[44px]">
+                  <span class="align-baseline tracking-normal text-portal-link">{{ $t("common.specimen") }}</span>&nbsp;<span>{{ title }}</span>
+                </h1>
+                <div v-if="(isRock && titleAlt) || (isTaxon && titleAlt)" class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-[30px] leading-tight text-portal-muted sm:text-[40px]">
+                  <span v-if="isRock && titleAlt" class="font-medium text-portal-heading">{{ titleAlt }}</span>
+                  <span v-if="isTaxon && titleAlt" class="font-medium text-portal-heading">{{ data.specimenAlt?.taxon }}</span>
+                </div>
               </div>
+              <UButton
+                size="lg"
+                color="neutral"
+                variant="outline"
+                :ui="{ base: 'border-portal-border bg-portal-background text-portal-link hover:bg-portal-mint' }"
+                class="relative min-w-[180px] shrink-0 justify-center rounded-full px-6 py-3 text-center font-semibold transition-colors"
+                @click="$openEdit('specimen', route.params.id as string)"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  class="absolute left-4 size-5"
+                  aria-hidden="true"
+                ><path :d="mdiSquareEditOutline" fill="currentColor" /></svg>
+                <span class="block w-full text-center">{{ $t("common.linkToEdit") }}</span>
+              </UButton>
             </div>
-            <UButton
-              size="lg"
-              color="neutral"
-              variant="outline"
-              :ui="{ base: 'border-portal-border bg-portal-background text-portal-link hover:bg-portal-mint' }"
-              class="relative min-w-[180px] shrink-0 justify-center rounded-full px-6 py-3 text-center font-semibold transition-colors"
-              @click="$openEdit('specimen', route.params.id as string)"
-            >
-              <svg
-                viewBox="0 0 24 24"
-                class="absolute left-4 size-5"
-                aria-hidden="true"
-              ><path :d="mdiSquareEditOutline" fill="currentColor" /></svg>
-              <span class="block w-full text-center">{{ $t("common.linkToEdit") }}</span>
-            </UButton>
           </div>
         </div>
       </div>

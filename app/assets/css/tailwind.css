@@ -442,7 +442,6 @@
 @utility portal-record-action { @apply mt-2 font-sans normal-case; }
 @utility portal-page-shell { @apply flex min-h-screen flex-col bg-portal-background font-sans text-portal-text; }
 @utility portal-responsive-header { @apply max-[700px]:[&>div]:gap-0 max-[700px]:[&>div]:px-1 max-[700px]:[&_.header-control]:px-1; }
-@utility portal-news-container { @apply w-full max-w-5xl flex-1 px-4 pt-6 pb-10 sm:px-6 lg:px-8 lg:pb-12; }
 @utility portal-breadcrumbs { @apply mb-6 flex items-center gap-2 text-[13px] text-portal-muted; }
 @utility portal-breadcrumb-link { @apply inline-flex min-h-6 items-center gap-2 text-portal-text hover:text-portal-link; }
 @utility portal-page-heading { @apply mb-8 border-b border-portal-border pb-6 md:mb-10 md:pb-8; }
@@ -471,8 +470,11 @@
 @utility portal-page-ellipsis { @apply flex size-11 items-center justify-center text-portal-muted; }
 @utility specimen-search { @apply [--ui-primary:var(--color-primary)] flex min-h-dvh flex-col bg-portal-background font-sans text-portal-text; }
 @utility specimen-search__main { @apply min-w-0 flex-1; }
-@utility specimen-search__page { @apply mx-auto max-w-[1600px] px-4 pt-6 pb-8 sm:px-6 lg:px-8; }
 @utility specimen-search__breadcrumbs { @apply mb-4 flex flex-wrap items-center gap-4 text-[13px] text-portal-muted; }
+@utility portal-content-width {
+  @apply mx-auto w-full max-w-[1600px] px-4 min-[960px]:px-6 xl:px-8;
+}
+
 @utility specimen-search__intro { @apply relative isolate mb-6 grid items-center gap-6 overflow-hidden rounded-portal-card border border-portal-border bg-portal-mint p-3 sm:p-5 md:grid-cols-[minmax(0,1fr)_320px] md:p-6 lg:grid-cols-[minmax(0,1fr)_520px]; }
 @utility specimen-search__heading { @apply [&>h1]:m-0 [&>h1]:text-[44px] [&>h1]:leading-none [&>h1]:font-black [&>h1]:tracking-[-.06em] [&>h1]:text-portal-heading sm:[&>h1]:text-[52px] md:[&>h1]:text-[60px] lg:[&>h1]:text-[68px] [&>p]:mt-4 [&>p]:mb-0 [&>p]:max-w-[80ch] [&>p]:text-[15px] [&>p]:leading-relaxed [&>p]:text-portal-text; }
 @utility specimen-search__map { @apply mb-6 overflow-hidden rounded-portal-card border border-portal-border [&>p]:bg-portal-subtle [&>p]:px-3 [&>p]:py-2 [&>p]:text-[13px] [&>p]:leading-relaxed [&>p]:text-portal-muted; }

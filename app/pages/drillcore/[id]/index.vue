@@ -32,14 +32,9 @@ const mapOverlays = computed(() => {
 </script>
 
 <template>
-  <VContainer style="margin: initial">
-    <VRow>
-      <VCol
-        :sm="12"
-        :md="6"
-        :lg="7"
-        :xl="5"
-      >
+  <div class="py-4">
+    <div class="grid gap-6 min-[960px]:grid-cols-12">
+      <div class="min-w-0 min-[960px]:col-span-6 min-[1280px]:col-span-7 min-[1920px]:col-span-5">
         <BaseTable class="border rounded">
           <TableRow
             :title="$t('drillcore.name')"
@@ -114,13 +109,13 @@ const mapOverlays = computed(() => {
           />
         </BaseTable>
         <div v-if="drillcore.remarks">
-          <div class="text-h6 py-2">
+          <div class="py-2 text-xl font-medium">
             {{ $t("drillcore.remarks") }}
           </div>
           <div>{{ drillcore.remarks }}</div>
         </div>
-      </VCol>
-      <VCol :xl="4">
+      </div>
+      <div class="min-w-0 min-[960px]:col-span-6 min-[1280px]:col-span-5 min-[1920px]:col-span-4">
         <BaseTable class="border rounded mb-4">
           <TableRow
             v-if="locality"
@@ -191,7 +186,7 @@ const mapOverlays = computed(() => {
             },
           ]"
         />
-      </VCol>
-    </VRow>
-  </VContainer>
+      </div>
+    </div>
+  </div>
 </template>

@@ -350,7 +350,7 @@ const relatedCardUi = {
 </script>
 
 <template>
-  <div class="mx-auto w-full max-w-360 space-y-5 px-4 pb-16 pt-8 sm:px-6 lg:px-10 lg:pt-10">
+  <div class="portal-content-width space-y-5 pb-16 pt-8 lg:pt-10">
     <div
       class="grid grid-cols-1 items-start gap-5"
       :class="{ 'lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]': images.length > 0 && total > missingPhotoCount }"

@@ -1,41 +1,9 @@
 <template>
-  <VTable density="compact">
-    <template #default>
-      <tbody>
+  <div class="overflow-x-auto bg-portal-background text-portal-text">
+    <table class="w-full border-collapse text-left text-sm">
+      <tbody class="divide-y divide-portal-border [&_td]:px-4 [&_td]:py-2">
         <slot />
       </tbody>
-    </template>
-  </VTable>
+    </table>
+  </div>
 </template>
-
-<style lang="scss" scoped>
-@use "sass:map";
-@use "vuetify/settings" as settings;
-
-.v-data-table {
-  border: 0px solid rgb(var(--v-theme-grey-lighten2));
-
-  :deep(tr) {
-    td {
-      padding-top: 8px !important;
-      padding-bottom: 8px !important;
-
-      &:first-child {
-        width: 200px;
-      }
-    }
-  }
-}
-
-@media #{map.get(settings.$display-breakpoints, 'sm-and-down')} {
-  .v-data-table {
-    :deep(tr) {
-      td {
-        &:first-child {
-          width: auto;
-        }
-      }
-    }
-  }
-}
-</style>

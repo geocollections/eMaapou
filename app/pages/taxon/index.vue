@@ -224,7 +224,7 @@ useHead({
   <div class="min-h-dvh bg-portal-background font-sans text-portal-text">
     <AppBar />
     <main
-      class="mx-auto w-full max-w-[1600px] px-4 pt-6 pb-8 sm:px-6 lg:px-8"
+      class="portal-content-width pt-6 pb-8"
       style="--color-text: #1F2937; --color-text-muted: #475569"
     >
       <nav class="mb-4 flex flex-wrap items-center gap-3 text-[13px] text-portal-muted" :aria-label="t('portal.common.breadcrumb')">
@@ -236,11 +236,9 @@ useHead({
       </nav>
 
       <section
-        class="relative isolate mb-6 grid items-center gap-6 overflow-hidden rounded-portal-card border border-portal-border bg-portal-mint p-3 sm:p-5 md:grid-cols-[minmax(0,1fr)_320px] md:p-6"
+        class="relative isolate mb-6 grid items-center gap-6 overflow-hidden rounded-portal-card border border-portal-border bg-portal-mint p-3 sm:p-5 md:grid-cols-[minmax(0,1fr)_320px] md:p-6 lg:grid-cols-[minmax(0,1fr)_520px]"
         aria-labelledby="taxa-title"
       >
-        <div class="pointer-events-none absolute -top-12 -right-8 size-44 rounded-full border border-portal-link/20" aria-hidden="true" />
-        <div class="pointer-events-none absolute -top-4 right-0 size-28 rounded-full border border-portal-link/20" aria-hidden="true" />
         <div class="relative">
           <h1 id="taxa-title" class="m-0 text-[44px] leading-none font-black tracking-[-.06em] text-portal-heading sm:text-[52px] md:text-[60px] lg:text-[68px]">
             {{ $t('taxon.pageTitle') }}
@@ -249,84 +247,68 @@ useHead({
             {{ text.intro }}
           </p>
         </div>
-        <div class="relative hidden h-40 items-center justify-center md:flex" aria-hidden="true">
-          <svg
-            viewBox="0 0 340 170"
-            class="h-full w-full overflow-visible"
-            fill="none"
-          >
-            <circle
-              cx="170"
-              cy="88"
-              r="72"
-              class="fill-portal-link/[.035]"
-            />
-            <circle
-              cx="170"
-              cy="88"
-              r="59"
-              class="stroke-portal-link/10"
-              stroke-width="1"
-              stroke-dasharray="2 6"
-            />
+        <svg
+          viewBox="0 0 420 150"
+          class="mx-auto h-24 w-full md:h-36"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <circle
+            cx="305"
+            cy="36"
+            r="18"
+            class="fill-locality-sun/80"
+          />
+          <path d="M32 94Q77 68 119 77T211 65Q256 47 290 65T385 82Q342 99 278 101Z" class="fill-locality-hillside" />
+          <path d="M36 109Q91 86 165 94T286 85Q348 79 383 99Q350 107 318 110T252 126Q145 140 65 119Z" class="fill-locality-water" />
+          <path d="m93 100 31-23 51-8 43 14 29-3 40 14-16 20-71 12-73-6Z" class="fill-locality-limestone" />
+          <path d="m93 100 39 10 69 5 69-13 17-8-16 20-71 12-73-6Z" class="fill-locality-limestone-shadow" />
+          <g fill="none" stroke-linecap="round">
+            <path d="m111 109 26 6 62 6 51-9m-89 2-3 4m63-3-3 4" class="stroke-locality-strata" />
+            <path d="m283 117 21-2m9-7 14-2m-217 17 18 2" class="stroke-locality-ripple" />
+          </g>
+          <g stroke-linecap="round" stroke-linejoin="round">
+            <path d="M191 103C166 116 135 103 131 78c-4-24 13-45 37-48 24-4 48 13 52 37 2 15-2 28-12 37l-17-1Z" class="fill-locality-pebble-light stroke-locality-bark" />
+            <path d="M208 104q8-11 10-25l-11-3q-2 16-16 27Z" class="fill-locality-rock-shadow" />
             <path
-              d="M171 154c-3-19-2-35 0-49 2-13-4-20-15-29M171 121c10-13 22-19 38-24 13-4 18-12 18-25M168 137c-12-7-25-11-39-13-12-2-19-9-21-20M172 105c2-13 10-22 20-29 8-6 10-14 7-24"
-              class="stroke-portal-link/55"
-              stroke-width="3"
-              stroke-linecap="round"
+              d="M191 103c17-11 22-32 11-47-10-14-32-17-45-5-13 11-13 30-2 40 11 10 29 8 36-4 6-10 2-22-7-26-8-4-19 0-21 8-2 7 3 14 10 14 6 0 9-5 7-9-1-3-5-4-7-2"
+              class="fill-none stroke-locality-bark"
+              stroke-width="1.8"
             />
+            <path d="M138 90q4-2 12-3m-17-9q7 1 14 4m-13-15q9 2 14 8m-9-19q8 4 12 12m-5-21q9 6 11 14m-1-21q8 7 8 14m3-18q7 7 6 13m6-14q5 7 3 13m9-10q3 7 0 12m11-7q1 7-2 12m11-4q0 7-5 11m9-1q-2 6-7 9" class="fill-none stroke-locality-strata" />
+            <g fill="none" stroke-width=".9">
+              <path d="M143 95q6-1 10-4m-4 10q5-2 8-7m0 11q5-3 7-8m3 10q4-4 4-9m5 8q3-4 2-9m7 6q1-5-1-8m7 4q0-5-3-8m7 2q-1-4-4-6m6-1-4-3m5-4-4-1" class="stroke-locality-strata" />
+              <path d="M137 64q5-18 25-26m8-3 8-1m-21 27q4-10 15-12m-5 25q0-5 4-8" class="stroke-locality-reflection" />
+              <path d="m210 97 4-5m-6 2 6-9m-5 5 5-10" class="stroke-locality-hatching/60" />
+            </g>
+            <g stroke-linecap="round" stroke-linejoin="round">
+              <path d="M163 32C184 25 207 37 216 55c7 14 6 29-1 42l-12-7c7-15 4-28-4-37-8-10-21-14-33-10l-2-4 2-3Z" class="fill-locality-marker stroke-locality-bark" />
+              <path d="M167 33q8-2 16 0 2 5-2 9-6-2-13-1Zm19 1q8 2 14 7 0 5-7 7-4-3-10-5 5-4 3-9Zm16 9q7 5 11 13-2 5-11 5-2-6-7-11 7-2 7-7Z" class="fill-locality-water" />
+              <path d="M214 59q4 8 4 17-5 4-13 0 0-7-2-12 8 0 11-5Zm4 20q0 8-4 15l-9-5 1-10q6 3 12 0Z" class="fill-locality-hillside" />
+              <path
+                d="M168 32q14-3 27 4m7 5q8 6 12 15m4 10 1 5"
+                class="fill-none stroke-locality-reflection"
+                stroke-width="1.3"
+              />
+            </g>
+            <path d="M243 100q-16-2-22-14-3-7 3-10 2-6 9-5 4-6 11-3 7-3 12 2 7 0 8 7 3 12-21 23Z" class="fill-locality-limestone-shadow stroke-locality-bark" />
+            <path d="m224 80 19 18-11-24m11 24-1-27m1 27 9-26m-9 26 16-20" class="fill-none stroke-locality-strata" />
             <path
-              d="M169 151c-8 4-14 7-22 8m22-8 10 9m-42-37-10-9m10 9-12 5m122-50 9-11m-9 11 13 2m-40 4 1-15m-1 15 13-4m-71 1-12-8m12 8 2-13"
-              class="stroke-portal-link/35"
-              stroke-width="1.5"
-              stroke-linecap="round"
+              d="M224 83q18 14 36-4m-32 10q15 9 29-3m-24 7q10 5 20-2"
+              class="fill-none stroke-locality-bark/60"
+              stroke-width=".85"
             />
-            <path d="M157 77c-13-1-19-8-18-18 11 1 18 7 18 18Zm0 0c-3-12 1-21 11-25 4 10 0 19-11 25Zm62 5c-10-8-11-17-5-25 9 7 11 15 5 25Zm-109 20c-11 3-19-1-22-10 10-4 18 0 22 10Zm74-47c-2-11 3-19 13-21 3 11-2 18-13 21Zm-4 92c-4-11 0-19 9-23 5 10 2 18-9 23Zm-50-23c-8-9-7-18 1-24 8 8 8 16-1 24Zm119-47c-1-10 5-17 14-18 2 10-3 17-14 18Z" class="fill-portal-link/25" />
-            <circle
-              cx="171"
-              cy="105"
-              r="5"
-              class="fill-portal-background stroke-portal-link/65"
-              stroke-width="2"
+            <path d="m225 77 3 4m7-8 2 7m9-10-1 8m12-5-3 7" class="fill-none stroke-locality-reflection" />
+            <path d="m107 104 18 5 10 1m75 7 28-5 12-4m-89 12 19 2" class="fill-none stroke-locality-pebble-light" />
+            <path
+              d="m134 111 4 3-2 2 3 4m100-11-3 4 2 2-4 4"
+              class="fill-none stroke-locality-hatching/60"
+              stroke-width=".85"
             />
-            <circle
-              cx="138"
-              cy="59"
-              r="3"
-              class="fill-portal-link/65"
-            />
-            <circle
-              cx="227"
-              cy="72"
-              r="3"
-              class="fill-portal-link/65"
-            />
-            <circle
-              cx="108"
-              cy="97"
-              r="3"
-              class="fill-portal-link/65"
-            />
-            <circle
-              cx="198"
-              cy="52"
-              r="3"
-              class="fill-portal-link/65"
-            />
-            <circle
-              cx="213"
-              cy="151"
-              r="2"
-              class="fill-portal-link/30"
-            />
-            <circle
-              cx="93"
-              cy="46"
-              r="2"
-              class="fill-portal-link/25"
-            />
-          </svg>
-        </div>
+            <path d="m271 115 6-5 8-1 5 4-10 4Zm-17 7 4-3 7 1-3 3Z" class="fill-locality-pebble" />
+            <path d="m271 115 6-5 8-1-5 5Zm-17 7 4-3 4 1-4 2Z" class="fill-locality-pebble-light" />
+          </g>
+        </svg>
       </section>
 
       <div
