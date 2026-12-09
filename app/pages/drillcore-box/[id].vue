@@ -263,7 +263,7 @@ function buildDepthString(depthStart: number, depthEnd: number) {
 </script>
 
 <template>
-  <TemplateDetail :show-similar="true">
+  <TemplateDetail class="portal-content-width" :show-similar="true">
     <template #title>
       <HeaderDetail :title="pageTitle">
         <template #prepend>
