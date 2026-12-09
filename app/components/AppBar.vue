@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { mdiBug, mdiChevronDown, mdiChevronRight, mdiFlaskOutline, mdiMagnify, mdiMapMarkerRadiusOutline, mdiMenu, mdiOpenInNew } from "@mdi/js";
+import { mdiChevronDown, mdiChevronRight, mdiMagnify, mdiMenu, mdiOpenInNew } from "@mdi/js";
 import { BROWSE_GEOLOGY_LIST, BROWSE_LAB_LIST, BROWSE_TAXON_LIST, SERVICES } from "~/constants";
 
 const { locale, t } = useI18n();
@@ -29,13 +29,13 @@ const groups = computed(() => [
   {
     title: copy.value.collections,
     description: copy.value.collectionsText,
-    icon: mdiBug,
+    id: "collections" as const,
     items: BROWSE_TAXON_LIST.filter(item => item.routeName !== "stratigraphy"),
   },
   {
     title: copy.value.research,
     description: copy.value.researchText,
-    icon: mdiFlaskOutline,
+    id: "research" as const,
     items: [...BROWSE_LAB_LIST].sort((a, b) => [
       "sample",
       "analysis",
@@ -53,7 +53,7 @@ const groups = computed(() => [
   {
     title: copy.value.places,
     description: copy.value.placesText,
-    icon: mdiMapMarkerRadiusOutline,
+    id: "places" as const,
     items: [
       ...BROWSE_GEOLOGY_LIST,
       ...BROWSE_TAXON_LIST.filter(item => item.routeName === "stratigraphy"),
@@ -85,7 +85,7 @@ watch(() => route.fullPath, () => {
 
 <template>
   <header class="sticky top-0 z-1100 shrink-0 border-b border-portal-border bg-portal-background font-sans text-sm font-medium text-portal-heading">
-    <div class="mx-auto flex h-16 w-full max-w-[1600px] items-center gap-3 px-4 min-[420px]:px-4 min-[700px]:gap-2 min-[960px]:h-18 min-[960px]:gap-3 min-[960px]:px-6 xl:gap-6 xl:px-8">
+    <div class="portal-content-width flex h-16 items-center gap-3 min-[700px]:gap-2 min-[960px]:h-18 min-[960px]:gap-3 xl:gap-6">
       <ULink
         :to="localePath('/')"
         raw
@@ -133,17 +133,11 @@ watch(() => route.fullPath, () => {
           <nav class="grid max-h-[calc(100dvh-96px)] grid-cols-1 overflow-y-auto p-4 min-[700px]:grid-cols-3 min-[700px]:p-6" :aria-label="copy.browse">
             <section
               v-for="group in groups"
-              :key="group.title"
+              :key="group.id"
               class="border-portal-border py-4 first:pt-0 not-first:border-t min-[700px]:px-3 min-[700px]:py-0 min-[700px]:first:pl-0 min-[700px]:last:pr-0 min-[700px]:not-first:border-t-0 min-[700px]:not-first:border-l min-[960px]:px-6"
             >
               <div class="mb-3 flex items-start gap-3 min-[700px]:flex-col min-[960px]:flex-row">
-                <span class="grid size-11 shrink-0 place-items-center rounded-portal-card bg-portal-mint text-portal-link"><svg
-                  viewBox="0 0 24 24"
-                  fill="currentColor"
-                  aria-hidden="true"
-                  focusable="false"
-                  class="size-7 shrink-0"
-                ><path :d="group.icon" /></svg></span>
+                <BrowseCategoryIllustration :category="group.id" class="h-12 w-16 shrink-0" />
                 <div>
                   <h2 class="header-menu-heading">
                     {{ group.title }}
