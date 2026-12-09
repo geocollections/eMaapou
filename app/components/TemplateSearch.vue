@@ -1,117 +1,66 @@
 <script setup lang="ts">
-import { mdiChevronDoubleLeft, mdiMagnify } from "@mdi/js";
-import { useDisplay } from "vuetify";
+const desktop = useMediaQuery("(min-width: 960px)", { ssrWidth: 1024 });
+const collapsed = ref(false);
+const mobileOpen = ref(false);
+const filtersId = useId();
 
-const drawer = ref(false);
-
-const { mdAndUp } = useDisplay();
-watchEffect(() => {
-  if (mdAndUp)
-    drawer.value = false;
-});
-
-const display = useDisplay();
-const mini = ref(false);
-
-const showSearch = ref(false);
-watch(() => display.smAndDown.value, (value) => {
-  if (!value)
-    showSearch.value = false;
-});
 function closeMobileSearch() {
-  showSearch.value = false;
+  mobileOpen.value = false;
 }
+
+watch(desktop, (wide) => {
+  if (wide)
+    closeMobileSearch();
+});
 </script>
 
 <template>
-  <div>
-    <VNavigationDrawer
-      :model-value="display.smAndDown.value ? showSearch : true"
-      :style="{ cursor: mini ? 'pointer' : 'auto', maxHeight: display.smAndDown.value ? '70%' : 'none' }"
-      :permanent="!display.smAndDown.value"
-      mobile-breakpoint="md"
-      width="300"
-      color="grey-lighten-4"
-      style="z-index:1004"
-      :rail="mini"
-      :location="display.smAndDown.value ? 'bottom' : 'left'"
-      @update:model-value="showSearch = $event"
+  <div class="flex min-h-dvh items-start gap-0 pb-16 min-[960px]:gap-5 min-[960px]:pb-10">
+    <aside
+      v-if="desktop"
+      class="sticky top-20 hidden max-h-[calc(100dvh-6rem)] shrink-0 overflow-y-auto rounded-portal-card border border-portal-border bg-portal-subtle p-2 min-[960px]:block"
+      :class="collapsed ? 'w-14' : 'w-[300px]'"
+      :aria-label="$t('portal.common.filters')"
     >
-      <div style="height: 100%" tile>
-        <VList
-          v-if="!display.smAndDown.value"
-          density="compact"
-          class="pb-1"
-          nav
-        >
-          <VListItem
-            :ripple="false"
-            slim
-            @click="mini = !mini"
-          >
-            <template #prepend>
-              <VIcon
-                :icon="mdiChevronDoubleLeft"
-                :style="{ transform: mini ? 'rotate(-180deg)' : 'none' }"
-              />
-            </template>
-            <template #title>
-              <div class="montserrat font-weight-medium ">
-                {{ $t("common.hideFilters") }}
-              </div>
-            </template>
-          </VListItem>
-        </VList>
-        <div v-else class="text-h6 py-2 pl-2">
-          {{ $t("common.showSearchFields") }}
-        </div>
-        <div v-show="mini">
-          <div
-            class="montserrat font-weight-medium text-body-2 mt-2 ml-auto mr-auto"
-            style="
-              transform: scale(-1, -1);
-              white-space: nowrap;
-              writing-mode: vertical-lr;
-            "
-          >
-            {{ $t("common.showFilters") }}
-          </div>
-        </div>
-        <div v-show="!mini" class="mt-2">
-          <slot name="form" :close-mobile-search="closeMobileSearch" />
-        </div>
-      </div>
-    </VNavigationDrawer>
-    <VMain>
-      <VContainer
-        class="py-0 pb-10 px-0"
-        style="min-height: 100vh"
-        :fluid="true"
+      <UButton
+        color="neutral"
+        variant="ghost"
+        :icon="collapsed ? 'i-lucide-chevrons-right' : 'i-lucide-chevrons-left'"
+        :aria-expanded="!collapsed"
+        :aria-controls="filtersId"
+        :aria-label="collapsed ? $t('common.showFilters') : $t('common.hideFilters')"
+        @click="collapsed = !collapsed"
       >
-        <VRow no-gutters>
-          <VCol class="bg-white">
-            <slot name="title" />
-          </VCol>
-          <VCol cols="12">
-            <slot />
-          </VCol>
-        </VRow>
-        <VFabTransition v-if="display.smAndDown.value">
-          <VBtn
-            position="fixed"
-            class="mb-2 text-capitalize"
-            style="z-index: 1"
-            location="bottom center"
-            rounded
-            color="warning"
-            @click="showSearch = !showSearch"
-          >
-            <VIcon :icon="mdiMagnify" start />
-            {{ $t("common.searchCommand") }}
-          </VBtn>
-        </VFabTransition>
-      </VContainer>
-      <AppFooter />
-    </VMain>
+        <span v-if="!collapsed">{{ $t('common.hideFilters') }}</span>
+      </UButton>
+      <div
+        v-show="!collapsed"
+        :id="filtersId"
+        class="mt-2"
+      >
+        <slot name="form" :close-mobile-search="closeMobileSearch" />
+      </div>
+    </aside>
+    <div class="min-w-0 flex-1">
+      <slot name="title" />
+      <slot />
+    </div>
+    <USlideover
+      v-if="!desktop"
+      v-model:open="mobileOpen"
+      side="bottom"
+      :title="$t('common.showSearchFields')"
+      :ui="{ content: 'z-[1200] max-h-[70dvh]', overlay: 'z-[1190]', body: 'overflow-y-auto' }"
+    >
+      <UButton
+        icon="i-lucide-search"
+        class="fixed bottom-4 left-1/2 z-20 min-h-11 -translate-x-1/2 rounded-full bg-portal-primary px-5 text-white shadow-md"
+      >
+        {{ $t('common.searchCommand') }}
+      </UButton>
+      <template #body>
+        <slot name="form" :close-mobile-search="closeMobileSearch" />
+      </template>
+    </USlideover>
   </div>
 </template>
