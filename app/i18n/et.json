@@ -1492,6 +1492,9 @@
       "untitled": "Pealkirjata uudis",
       "readArticle": "Loe uudist"
     },
+    "sampleSearch": {
+      "intro": "Otsi geoloogilisi proove numbri, leiukoha, kivimitüübi või sügavuse järgi. Vaata proovivõtukohti kaardil ja sirvi proovide fotosid."
+    },
     "localitySearch": {
       "nameHint": "Eralda mitu nime komaga.",
       "youngest": "Noorim (Ma)",

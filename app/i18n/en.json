@@ -1492,6 +1492,9 @@
       "untitled": "Untitled news",
       "readArticle": "Read article"
     },
+    "sampleSearch": {
+      "intro": "Find geological samples by number, locality, rock type or depth. Explore collection sites on the map and browse photographs of the samples."
+    },
     "localitySearch": {
       "nameHint": "Separate multiple names with commas.",
       "youngest": "Youngest (Ma)",
