@@ -153,12 +153,10 @@ const partners = [
 
 <template>
   <footer
-    class="border-t border-portal-border bg-portal-background font-sans text-portal-text"
+    class="border-t border-portal-border bg-linear-to-b from-portal-mint/65 via-portal-background to-portal-background font-sans text-portal-text"
   >
-    <UContainer
-      class="w-full max-w-[1600px] px-4 py-10 sm:px-6 sm:py-12 lg:px-8 lg:pt-14"
-    >
-      <div class="grid gap-10 xl:grid-cols-[200px_minmax(0,1fr)] xl:gap-10">
+    <div class="portal-content-width py-8 sm:py-12">
+      <div class="grid gap-10 xl:grid-cols-[minmax(200px,1fr)_minmax(0,4fr)] xl:gap-10">
         <div>
           <ULink
             raw
@@ -192,7 +190,7 @@ const partners = [
           >
             <h2
               :id="`footer-${group.id}-title`"
-              class="mb-4 text-sm leading-normal font-semibold tracking-wide text-portal-heading"
+              class="mb-3 border-b border-portal-border pb-2 text-sm leading-normal font-semibold text-portal-heading"
             >
               {{ group.title }}
             </h2>
@@ -227,7 +225,7 @@ const partners = [
         </div>
       </div>
       <section
-        class="mt-10 flex flex-col gap-5 border-t border-portal-border pt-6 md:flex-row md:items-center md:gap-8 lg:mt-12"
+        class="mt-8 flex flex-col gap-4 rounded-portal-card border border-portal-border bg-portal-background px-5 py-5 sm:px-6 md:flex-row md:items-center md:gap-10"
         aria-labelledby="footer-partners-title"
       >
         <h2
@@ -237,7 +235,7 @@ const partners = [
           {{ copy.partners }}
         </h2>
         <ul
-          class="m-0 flex list-none flex-wrap items-center gap-x-8 gap-y-5 p-0"
+          class="m-0 flex list-none flex-wrap items-center gap-x-8 gap-y-4 lg:gap-x-12 p-0"
         >
           <li v-for="partner in partners" :key="partner.href">
             <ULink
@@ -260,9 +258,9 @@ const partners = [
           </li>
         </ul>
       </section>
-    </UContainer>
+    </div>
     <div class="bg-portal-heading">
-      <UContainer class="grid w-full max-w-[1600px] gap-6 px-4 py-7 text-[13px] leading-relaxed text-slate-300 sm:px-6 md:grid-cols-2 md:gap-10 lg:px-8">
+      <div class="portal-content-width grid gap-6 py-7 text-[13px] leading-relaxed text-slate-300 md:grid-cols-2 md:gap-10">
         <section
           id="footer-privacy"
           class="scroll-mt-24"
@@ -310,7 +308,7 @@ const partners = [
             </ULink>
           </p>
         </section>
-      </UContainer>
+      </div>
     </div>
   </footer>
 </template>
