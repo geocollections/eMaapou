@@ -12,34 +12,18 @@ useHead({
 </script>
 
 <template>
-  <VMain>
-    <VContainer style="max-width: 800px" class="mx-auto">
-      <VRow no-gutters>
-        <VCol class="pl-4" cols="12">
-          <BaseHeader
-            class="mb-4"
-            :title="$translate({ et: page.title_et, en: page.title_en })"
-          />
-          <VCard
-            v-if="page"
-            width=""
-            tile
-            flat
-            color="transparent"
-          >
-            <div
-              class="mx-3 aboutpage"
-              v-html="$translate({ et: page.content_et, en: page.content_en })"
-            />
-          </VCard>
-        </VCol>
-      </VRow>
-    </VContainer>
-  </VMain>
+  <UCard
+    v-if="page"
+    as="article"
+    variant="soft"
+    :ui="{ root: 'bg-transparent', body: 'p-0 sm:p-0' }"
+  >
+    <h1 class="mb-4 text-3xl font-semibold text-portal-heading">
+      {{ $translate({ et: page.title_et, en: page.title_en }) }}
+    </h1>
+    <div
+      class="max-w-prose [&_p]:mb-4"
+      v-html="$translate({ et: page.content_et, en: page.content_en })"
+    />
+  </UCard>
 </template>
-
-<style scoped>
-.aboutpage :deep(p) {
-  margin-bottom: 1rem;
-}
-</style>
