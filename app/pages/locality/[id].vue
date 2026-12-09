@@ -419,40 +419,58 @@ useSeoMeta({
 <template>
   <TemplateDetail :show-similar="false" :top-padding="0">
     <template #title>
-      <div class="border-b border-portal-border bg-portal-background">
-        <div class="mx-auto w-full max-w-360 px-4 pt-5 pb-8 sm:px-6 lg:px-10">
-          <nav class="mb-5 flex flex-wrap items-center gap-2 text-[13px] text-portal-muted" :aria-label="$t('common.locality')">
-            <ULink :to="localePath('/')" class="text-portal-link no-underline hover:underline">
-              {{ $t("portal.common.home") }}
-            </ULink>
-            <span aria-hidden="true">/</span>
-            <ULink :to="localePath({ path: '/locality', query: getQueryParams() })" class="text-portal-link no-underline hover:underline">
-              {{ $t("common.locality") }}
-            </ULink>
-            <span aria-hidden="true">/</span>
-            <span aria-current="page" class="text-portal-text">{{ title }}</span>
-          </nav>
-          <div class="flex flex-wrap items-end justify-between gap-6 border-l-[3px] border-portal-primary pl-5 sm:pl-7">
-            <div class="min-w-0">
-              <h1 class="m-0 text-[34px] leading-[1.1] font-semibold tracking-[-0.035em] text-portal-heading sm:text-[44px]">
-                <span class="align-baseline tracking-normal text-portal-link">{{ $t("common.locality") }}</span>&nbsp;<span>{{ title }}</span>
-              </h1>
-            </div>
-            <UButton
-              size="lg"
-              color="neutral"
-              variant="outline"
-              :ui="{ base: 'border-portal-border bg-portal-background text-portal-link hover:bg-portal-mint' }"
-              class="relative min-w-45 shrink-0 justify-center rounded-full px-6 py-3 text-center font-semibold transition-colors"
-              @click="$openEdit('locality', route.params.id as string)"
+      <div class="relative isolate overflow-hidden bg-portal-background">
+        <div class="portal-content-width">
+          <div class="relative pt-5 pb-8">
+            <svg
+              viewBox="0 0 480 120"
+              class="pointer-events-none absolute right-0 bottom-0 h-auto w-48 opacity-35 sm:w-[22rem] sm:opacity-50 lg:w-[33rem]"
+              fill="none"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              focusable="false"
             >
-              <svg
-                viewBox="0 0 24 24"
-                class="absolute left-4 size-5"
-                aria-hidden="true"
-              ><path :d="mdiSquareEditOutline" fill="currentColor" /></svg>
-              <span class="block w-full text-center">{{ $t("common.linkToEdit") }}</span>
-            </UButton>
+              <path d="M12 116q62-9 111-8t94-15q34-11 65-10l26-3 19-17 56-3 19-22 78-6v74q-71-8-132 2t-122 5q-91-6-160 5Z" class="fill-locality-limestone/75" />
+              <path d="m275 85 34-7 17-17 55-4 19-22 80-7v6l-77 7-19 22-55 3-18 17Z" class="fill-locality-grass/65" />
+              <path d="M108 112q65 2 113-13t90-10l23-15 58-5 18-18 70-6m-249 60q32-9 65-8l21-2 23-13 57-5 20-17 63-4" class="stroke-locality-strata" />
+              <path d="m358 73-3 5 1 3m74-31-3 5 2 3" class="stroke-locality-hatching/65" />
+              <path d="M38 120q63-11 126-5t121-4q73-15 129-11t66-4v24Z" class="fill-locality-water/75" />
+              <path d="M153 117q40 4 72 0m47-1q33-7 52-8m19-1 18-2m57 0 28-2" class="stroke-locality-ripple" />
+            </svg>
+            <nav class="relative mb-5 flex flex-wrap items-center gap-2 text-[13px] text-portal-muted" :aria-label="$t('common.locality')">
+              <ULink :to="localePath('/')" class="text-portal-link no-underline hover:underline">
+                {{ $t("portal.common.home") }}
+              </ULink>
+              <span aria-hidden="true">/</span>
+              <ULink :to="localePath({ path: '/locality', query: getQueryParams() })" class="text-portal-link no-underline hover:underline">
+                {{ $t("common.locality") }}
+              </ULink>
+              <span aria-hidden="true">/</span>
+              <span aria-current="page" class="text-portal-text">{{ title }}</span>
+            </nav>
+            <div class="relative flex flex-wrap items-end justify-between gap-6 border-l-[3px] border-portal-primary pl-5 sm:pl-7">
+              <div class="min-w-0">
+                <h1 class="m-0 text-[34px] leading-[1.1] font-semibold tracking-[-0.035em] text-portal-heading sm:text-[44px]">
+                  <span class="align-baseline tracking-normal text-portal-link">{{ $t("common.locality") }}</span>&nbsp;<span>{{ title }}</span>
+                </h1>
+              </div>
+              <UButton
+                size="lg"
+                color="neutral"
+                variant="outline"
+                :ui="{ base: 'border-portal-border bg-portal-background text-portal-link hover:bg-portal-mint' }"
+                class="relative min-w-45 shrink-0 justify-center rounded-full px-6 py-3 text-center font-semibold transition-colors"
+                @click="$openEdit('locality', route.params.id as string)"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  class="absolute left-4 size-5"
+                  aria-hidden="true"
+                ><path :d="mdiSquareEditOutline" fill="currentColor" /></svg>
+                <span class="block w-full text-center">{{ $t("common.linkToEdit") }}</span>
+              </UButton>
+            </div>
           </div>
         </div>
       </div>
