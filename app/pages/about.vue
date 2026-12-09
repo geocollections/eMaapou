@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { mdiChevronRight, mdiHomeOutline, mdiOpenInNew } from "@mdi/js";
 import { SERVICES } from "~/constants";
 
 definePageMeta({ layout: false });
 const { t } = useI18n();
 const localePath = useLocalePath();
+const collectionImage = useCollectionImage();
 const text = computed(() => ({
   home: t("portal.common.home"),
   about: t("portal.about.about"),
@@ -42,18 +42,21 @@ const text = computed(() => ({
 }));
 const groups = computed(() => [
   {
+    category: "collections" as const,
     title: text.value.collections,
     description: text.value.collectionsText,
     action: text.value.collectionsAction,
     path: "/specimen",
   },
   {
+    category: "research" as const,
     title: text.value.research,
     description: text.value.researchText,
     action: text.value.researchAction,
     path: "/sample",
   },
   {
+    category: "places" as const,
     title: text.value.places,
     description: text.value.placesText,
     action: text.value.placesAction,
@@ -102,7 +105,7 @@ useSeoMeta({
   <div class="flex min-h-screen flex-col bg-portal-background font-sans text-portal-text">
     <AppBar />
     <main
-      class="mx-auto w-full max-w-7xl flex-1 px-4 pt-6 pb-10 sm:px-6 lg:px-8 lg:pb-12"
+      class="portal-content-width flex-1 pt-6 pb-10 lg:pb-12"
     >
       <nav
         :aria-label="t('portal.common.breadcrumb')"
@@ -113,25 +116,21 @@ useSeoMeta({
           raw
           class="header-focus inline-flex min-h-6 items-center gap-2 text-portal-text hover:text-portal-link"
         >
-          <svg
-            viewBox="0 0 24 24"
-            fill="currentColor"
+          <UIcon
+            name="i-lucide-house"
             class="size-4"
             aria-hidden="true"
-          >
-            <path :d="mdiHomeOutline" /></svg>{{ text.home }}
+          />{{ text.home }}
         </ULink>
-        <svg
-          viewBox="0 0 24 24"
-          fill="currentColor"
+        <UIcon
+          name="i-lucide-chevron-right"
           class="size-4"
           aria-hidden="true"
-        >
-          <path :d="mdiChevronRight" /></svg><span aria-current="page">{{ text.about }}</span>
+        /><span aria-current="page">{{ text.about }}</span>
       </nav>
       <section
         aria-labelledby="about-title"
-        class="mb-8 grid items-stretch gap-6 md:grid-cols-[1.2fr_1fr] md:gap-8"
+        class="relative isolate mb-8 grid items-center gap-6 overflow-hidden rounded-portal-card border border-portal-border bg-portal-mint/60 p-5 sm:p-7 md:grid-cols-[minmax(0,1fr)_minmax(0,.8fr)] lg:gap-12 lg:p-9"
       >
         <div>
           <h1
@@ -151,12 +150,21 @@ useSeoMeta({
             <p>{{ text.searchDescription }}</p>
           </div>
         </div>
+        <svg
+          viewBox="0 0 320 48"
+          class="pointer-events-none absolute right-0 bottom-0 -z-10 w-1/2 opacity-70 md:right-1/4 md:w-1/3"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <path d="M3 47q54-4 86-17t61-8q42 6 79-12t88-8v22q-41-1-71 9t-90 3q-38-4-70 5T3 47Z" class="fill-locality-limestone" />
+          <path d="M35 47q33-3 62-14t56-7q42 6 78-10t87-9m-219 31q31-10 59-7t62-6m17-6 28-9m-92 21-4 5m92-25-3 4" class="fill-none stroke-locality-strata" />
+        </svg>
         <img
-          src="https://files.geocollections.info/large/6198cc14-5312-4fb4-8e4c-1b9820d6cd46.jpg"
+          :src="collectionImage('6198cc14-5312-4fb4-8e4c-1b9820d6cd46.jpg', 'medium')"
           :alt="text.photo"
           width="3320"
           height="2136"
-          class="h-52 w-full rounded-portal-card object-cover md:h-full md:max-h-90 md:min-h-64"
+          class="aspect-[16/10] w-full max-w-[28rem] justify-self-center rounded-portal-card object-cover shadow-sm md:justify-self-end"
           fetchpriority="high"
         >
       </section>
@@ -176,6 +184,7 @@ useSeoMeta({
             class="about-card group bg-portal-subtle md:min-h-40 md:flex-col md:p-6"
           >
             <div class="flex min-w-0 flex-1 flex-col">
+              <BrowseCategoryIllustration :category="group.category" class="mb-3 h-14 w-[4.5rem]" />
               <h3 class="about-card-title tracking-tight">
                 {{ group.title }}
               </h3>
@@ -183,13 +192,11 @@ useSeoMeta({
                 {{ group.description }}
               </p>
               <span class="about-card-action">{{ group.action
-              }}<svg
-                viewBox="0 0 24 24"
-                fill="currentColor"
+              }}<UIcon
+                name="i-lucide-chevron-right"
                 class="size-4"
                 aria-hidden="true"
-              >
-                <path :d="mdiChevronRight" /></svg></span>
+              /></span>
             </div>
           </ULink>
         </div>
@@ -227,13 +234,11 @@ useSeoMeta({
                     {{ institution.title }}
                   </h4>
                   <span class="about-card-action">{{ text.institutionAction
-                  }}<svg
-                    viewBox="0 0 24 24"
-                    fill="currentColor"
+                  }}<UIcon
+                    name="i-lucide-chevron-right"
                     class="size-4"
                     aria-hidden="true"
-                  >
-                    <path :d="mdiChevronRight" /></svg></span>
+                  /></span>
                 </div>
               </ULink>
             </div>
@@ -268,13 +273,11 @@ useSeoMeta({
                     {{ provider.title }}
                   </h4>
                   <span class="about-card-action">{{ text.website
-                  }}<svg
-                    viewBox="0 0 24 24"
-                    fill="currentColor"
+                  }}<UIcon
+                    name="i-lucide-external-link"
                     class="size-4"
                     aria-hidden="true"
-                  >
-                    <path :d="mdiOpenInNew" /></svg></span>
+                  /></span>
                 </div>
               </ULink>
             </div>
@@ -302,13 +305,11 @@ useSeoMeta({
                 {{ text.browseText }}
               </p>
               <span class="about-card-action">{{ text.browseAction
-              }}<svg
-                viewBox="0 0 24 24"
-                fill="currentColor"
+              }}<UIcon
+                name="i-lucide-chevron-right"
                 class="size-4"
                 aria-hidden="true"
-              >
-                <path :d="mdiChevronRight" /></svg></span>
+              /></span>
             </div>
           </ULink>
           <UPopover
@@ -325,13 +326,11 @@ useSeoMeta({
               <span><span class="about-card-title block">{{ text.services }}</span><span class="mb-2 block text-sm leading-relaxed">{{
                 text.servicesText
               }}</span><span class="about-card-action">{{ text.servicesAction
-              }}<svg
-                viewBox="0 0 24 24"
-                fill="currentColor"
+              }}<UIcon
+                name="i-lucide-chevron-right"
                 class="size-4"
                 aria-hidden="true"
-              >
-                <path :d="mdiChevronRight" /></svg></span></span>
+              /></span></span>
             </UButton>
             <template #content>
               <div class="max-h-[65dvh] overflow-y-auto p-6">
@@ -353,13 +352,11 @@ useSeoMeta({
                     class="header-menu-link"
                   >
                     {{ $t(SERVICES[id].title)
-                    }}<svg
-                      viewBox="0 0 24 24"
-                      fill="currentColor"
+                    }}<UIcon
+                      name="i-lucide-external-link"
                       class="size-4 shrink-0"
                       aria-hidden="true"
-                    >
-                      <path :d="mdiOpenInNew" /></svg>
+                    />
                   </UButton>
                 </div>
               </div>
