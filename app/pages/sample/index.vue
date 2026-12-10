@@ -161,26 +161,99 @@ const {
 const currentView = computed(() => route.query.view === "image"
   ? "image"
   : "table");
-const { data: imageData, status: imageStatus, error: imageError, refresh: refreshImages } = await useSolrFetch<{
-  response: { numFound: number; docs: any[] };
-}>("/sample", {
-  key: "sample-search-images",
-  query: computed(() => ({
-    json: {
-      query: solrQuery.value,
-      filter: [...solrFilters.value, "has_image:true", "image:[* TO *]"],
-      fields: "id,number,image,locality,locality_en",
-      sort: solrSort.value || "id_l asc",
-      limit: currentView.value === "image"
-        ? options.value.itemsPerPage
-        : 0,
-      offset: currentView.value === "image"
-        ? getOffset(options.value.page, options.value.itemsPerPage)
-        : 0,
-    },
-  })),
-  watch: false,
+interface GallerySample {
+  id: string;
+  number?: string;
+  image?: string;
+  image_count: number;
+}
+
+const { $apiFetch, $solrFetch } = useNuxtApp();
+const { data: imageData, status: imageStatus, error: imageError, refresh: refreshImages } = await useAsyncData("sample-search-images", async () => {
+  const { itemsPerPage, page } = options.value;
+  const first = getOffset(page, itemsPerPage);
+  const end = first + itemsPerPage;
+  const showPhotos = currentView.value === "image";
+  const query = solrQuery.value;
+  const filter = [...solrFilters.value, "image_count:[1 TO *]"];
+  const sort = [solrSort.value, "id_l asc"].filter(Boolean).join(", ");
+  const slices: { sample: GallerySample; offset: number; limit: number; position: number }[] = [];
+  let sampleOffset = 0;
+  let photoOffset = 0;
+  let total = 0;
+  do {
+    const result = await $solrFetch<{
+      response: { docs: GallerySample[]; numFound: number };
+      facets?: { total: number };
+    }>("/sample", {
+      query: {
+        json: {
+          query,
+          filter,
+          sort,
+          fields: "id,number,image,image_count",
+          limit: showPhotos ? 500 : 0,
+          offset: sampleOffset,
+          facet: sampleOffset === 0
+            ? { total: "sum(image_count)" }
+            : undefined,
+        },
+      },
+    });
+    if (sampleOffset === 0)
+      total = result.facets?.total ?? 0;
+    for (const sample of result.response.docs) {
+      const next = photoOffset + sample.image_count;
+      if (next > first && photoOffset < end) {
+        slices.push({
+          sample,
+          offset: Math.max(0, first - photoOffset),
+          limit: Math.min(next, end) - Math.max(photoOffset, first),
+          position: sampleOffset,
+        });
+      }
+      photoOffset = next;
+      sampleOffset++;
+    }
+    if (!result.response.docs.length || sampleOffset >= result.response.numFound)
+      break;
+  } while (photoOffset < end);
+
+  const photos: { sampleId: string; number?: string; filename: string; position: number }[] = [];
+  for (let i = 0; i < slices.length; i += 8) {
+    const batches = await Promise.all(slices.slice(i, i + 8).map(async ({ sample, offset, limit, position }) => {
+      const filenames: string[] = [];
+      if (sample.image_count === 1 && sample.image) {
+        filenames.push(sample.image);
+      }
+      else {
+        while (filenames.length < limit) {
+          const result = await $apiFetch<{ results: { filename: string }[]; next: string | null }>(`/samples/${sample.id}/attachments/`, {
+            query: {
+              mime_type__content_type__istartswith: "image",
+              fields: "id,filename",
+              ordering: "id",
+              offset: offset + filenames.length,
+              limit: Math.min(100, limit - filenames.length),
+            },
+          });
+          filenames.push(...result.results.map(item => item.filename));
+          if (!result.results.length || !result.next)
+            break;
+        }
+      }
+      return filenames.map(filename => ({
+        sampleId: sample.id,
+        number: sample.number,
+        filename,
+        position,
+      }));
+    }));
+    photos.push(...batches.flat());
+  }
+  return { total, photos };
 });
+const totalImages = computed(() => imageData.value?.total ?? 0);
 
 function setResultView(view: "table" | "image") {
   router.push({
@@ -606,7 +679,7 @@ useHead({
               {{ $t('common.showFilters') }}
             </UButton>
             <div class="specimen-search__toolbar">
-              <h2>{{ text.results }} <span v-if="status === 'success'">({{ ((currentView === 'image' ? imageData : data)?.response.numFound ?? 0).toLocaleString(locale) }})</span></h2>
+              <h2>{{ text.results }} <span v-if="status === 'success'">({{ (currentView === 'image' ? totalImages : (data?.response.numFound ?? 0)).toLocaleString(locale) }})</span></h2>
               <UButton
                 type="button"
                 color="neutral"
@@ -685,7 +758,7 @@ useHead({
                     aria-hidden="true"
                   ><path :d="mdiImageMultipleOutline" /></svg>
                   <span>{{ $t('common.image') }}</span>
-                  <span v-if="imageData" class="specimen-view-switch__count">{{ imageData.response.numFound.toLocaleString(locale) }}</span>
+                  <span v-if="imageData" class="specimen-view-switch__count">{{ totalImages.toLocaleString(locale) }}</span>
                 </UButton>
               </div>
               <ClientOnly>
@@ -736,29 +809,29 @@ useHead({
                       {{ text.retry }}
                     </UButton>
                   </p>
-                  <p v-else-if="imageStatus === 'success' && !imageData?.response.numFound" role="status">
+                  <p v-else-if="imageStatus === 'success' && !totalImages" role="status">
                     {{ text.empty }}
                   </p>
                   <div class="grid min-h-0 flex-1 auto-rows-min grid-cols-2 gap-3 overflow-auto p-2 lg:grid-cols-3" :aria-busy="imageStatus === 'pending'">
                     <NuxtLink
-                      v-for="(sample, index) in imageData?.response.docs"
-                      :key="sample.id"
-                      :to="localePath({ name: 'sample-id', params: { id: sample.id } })"
+                      v-for="photo in imageData?.photos"
+                      :key="`${photo.sampleId}-${photo.filename}`"
+                      :to="localePath({ name: 'sample-id', params: { id: photo.sampleId } })"
                       class="overflow-hidden rounded-lg border border-portal-border text-portal-link"
-                      @click="handleClickRow({ index, id: sample.id })"
+                      @click="setSearchPosition({ name: 'sample-id', params: { id: photo.sampleId } }, photo.position, 'sample')"
                     >
                       <img
-                        :src="imageSource(sample.image)"
+                        :src="imageSource(photo.filename)"
                         alt=""
                         loading="lazy"
                         class="aspect-[4/3] w-full object-cover"
                       >
-                      <span class="block p-2 font-semibold">{{ sample.number || sample.id }}</span>
+                      <span class="block p-2 font-semibold">{{ photo.number || photo.sampleId }}</span>
                     </NuxtLink>
                   </div>
                   <PortalPagination
                     :options="options"
-                    :count="imageData?.response.numFound ?? 0"
+                    :count="totalImages"
                     :loading="imageStatus === 'pending'"
                     @update="handleDataTableUpdate({ options: $event })"
                   />
