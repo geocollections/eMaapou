@@ -16,7 +16,7 @@ const props = withDefaults(defineProps<{
   loading?: boolean;
   error?: boolean;
   geometry?: any | null;
-  recordType?: "specimen" | "locality";
+  recordType?: "specimen" | "locality" | "sample";
 }>(), {
   recordType: "specimen",
 });
@@ -125,6 +125,7 @@ let markers: L.LayerGroup | undefined;
 let locationPopup: L.Popup | undefined;
 interface MapPointRecord {
   id: string | number;
+  number?: string;
   specimen_full_name?: string;
   taxon?: string;
   locality_id?: string | number;
@@ -137,9 +138,7 @@ function exactCoordinateFilter(field: "latitude" | "longitude", value: number) {
 
 const { data: pointData, status: pointStatus, refresh: refreshRecords } = await useSolrFetch<{
   response: { numFound: number; docs: MapPointRecord[] };
-}>(props.recordType === "locality"
-  ? "/locality"
-  : "/specimen", {
+}>(`/${props.recordType}`, {
   key: `${props.recordType}-map-records-${useId()}`,
   query: computed(() => ({
     json: {
@@ -154,7 +153,9 @@ const { data: pointData, status: pointStatus, refresh: refreshRecords } = await 
       sort: "id_l asc",
       fields: props.recordType === "locality"
         ? "id,locality,locality_en"
-        : "id,specimen_full_name,taxon,locality_id,locality,locality_en",
+        : props.recordType === "sample"
+          ? "id,number,locality_id,locality,locality_en"
+          : "id,specimen_full_name,taxon,locality_id,locality,locality_en",
     },
   })),
   immediate: false,
@@ -194,13 +195,11 @@ function pointRecordName(item: MapPointRecord) {
       : item.locality_en;
     return localizedName || item.locality || item.locality_en || String(item.id);
   }
-  return item.specimen_full_name || String(item.id);
+  return item.number || item.specimen_full_name || String(item.id);
 }
 function pointRecordTo(item: MapPointRecord) {
   return localePath({
-    name: props.recordType === "locality"
-      ? "locality-id"
-      : "specimen-id",
+    name: `${props.recordType}-id`,
     params: { id: item.id },
   });
 }
@@ -503,7 +502,7 @@ onBeforeUnmount(() => map?.remove());
               <UIcon name="i-lucide-arrow-right" class="specimen-map-records__arrow" />
             </ULink>
             <ULink
-              v-if="props.recordType === 'specimen' && item.locality_id && !selectedLocation.localityId"
+              v-if="props.recordType !== 'locality' && item.locality_id && !selectedLocation.localityId"
               :to="localePath({ name: 'locality-id', params: { id: item.locality_id } })"
               class="header-focus mx-2 mb-1 w-fit text-xs text-portal-link! underline underline-offset-2"
             >

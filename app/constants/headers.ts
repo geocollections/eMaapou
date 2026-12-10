@@ -1896,7 +1896,8 @@ export const HEADERS_SAMPLE: Headers = {
       title: "sample.depth",
       value: "depth",
       show: true,
-      sortable: false,
+      sortable: true,
+      sortField: ["depth", "depth_interval"],
       align: "end",
       children: [
         {

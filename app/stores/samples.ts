@@ -24,7 +24,10 @@ export const useSamples = defineStore(
       stateToQueryParamsSchema: optionsStateToQueryParamsSchema,
       reset: resetDataTable,
     } = useDataTable({
-      initOptions: SAMPLE.options,
+      initOptions: {
+        ...SAMPLE.options,
+        sortBy: [...SAMPLE.options.sortBy],
+      },
       initHeaders: HEADERS_SAMPLE,
     });
 
@@ -77,7 +80,8 @@ export const useSamples = defineStore(
       hasImage: {
         type: "boolean",
         value: false,
-        fields: ["has_image"],
+        fields: ["image_count"],
+        trueQueryValue: "[1 TO *]",
       } as BooleanFilter,
       hasCoordinates: {
         type: "boolean",
@@ -115,7 +119,9 @@ export const useSamples = defineStore(
 
       options.value.page = params.page;
       options.value.itemsPerPage = params.itemsPerPage;
-      options.value.sortBy = params.sortBy;
+      options.value.sortBy = params.sortBy.length
+        ? params.sortBy
+        : [...SAMPLE.options.sortBy];
 
       query.value = params.q;
 

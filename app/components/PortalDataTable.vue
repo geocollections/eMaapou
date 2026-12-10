@@ -16,12 +16,12 @@ const { $formatDate } = useNuxtApp();
 const cellSlots = computed(() => Object.keys(slots).filter(name => name.startsWith("item.")));
 const columns = computed<TableColumn<any>[]>(() => {
   const result: TableColumn<any>[] = props.headers.filter(header => header.show).map(header => ({
-    id: header.value === "depth"
+    id: header.value === "depth" && !slots["item.depth"]
       ? "depthCombined"
       : header.value,
     accessorKey: header.value,
     header: header.title,
-    enableSorting: header.sortable !== false && !header.children,
+    enableSorting: header.sortable !== false && (!header.children || !!header.sortField),
     cell: ({ getValue }) => ["date_added", "date_changed"].includes(header.value) && getValue()
       ? $formatDate(String(getValue()))
       : getValue() ?? "—",
@@ -171,7 +171,7 @@ function sortBy(key: string) {
                 <dt>{{ header.title }}</dt>
                 <dd>
                   <slot
-                    :name="`item.${header.value === 'depth' ? 'depthCombined' : header.value}`"
+                    :name="`item.${header.value === 'depth' && !slots['item.depth'] ? 'depthCombined' : header.value}`"
                     :item="item"
                     :index="index"
                   >
