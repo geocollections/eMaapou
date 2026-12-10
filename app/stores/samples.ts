@@ -24,7 +24,10 @@ export const useSamples = defineStore(
       stateToQueryParamsSchema: optionsStateToQueryParamsSchema,
       reset: resetDataTable,
     } = useDataTable({
-      initOptions: SAMPLE.options,
+      initOptions: {
+        ...SAMPLE.options,
+        sortBy: [...SAMPLE.options.sortBy],
+      },
       initHeaders: HEADERS_SAMPLE,
     });
 
@@ -115,7 +118,9 @@ export const useSamples = defineStore(
 
       options.value.page = params.page;
       options.value.itemsPerPage = params.itemsPerPage;
-      options.value.sortBy = params.sortBy;
+      options.value.sortBy = params.sortBy.length
+        ? params.sortBy
+        : [...SAMPLE.options.sortBy];
 
       query.value = params.q;
 

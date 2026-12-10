@@ -104,7 +104,9 @@ export const SAMPLE: ResourceDefaults = {
   options: {
     page: 1,
     itemsPerPage: 25,
-    sortBy: [],
+    sortBy: [
+      { key: "id", order: "desc" },
+    ],
   },
 };
 
