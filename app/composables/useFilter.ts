@@ -27,6 +27,7 @@ export interface BaseFilter {
 
 export type BooleanFilter = Omit<BaseFilter, "value"> & {
   type: "boolean";
+  trueQueryValue?: string;
   value: boolean;
 };
 
@@ -203,7 +204,9 @@ function getSolrFilter(filter: FilterUnion) {
     }
     case "boolean": {
       return filter.fields
-        .map(field => `${field}:${filter.value}`)
+        .map(field => `${field}:${filter.value && filter.trueQueryValue
+          ? filter.trueQueryValue
+          : filter.value}`)
         .join(" OR ");
     }
     case "range": {

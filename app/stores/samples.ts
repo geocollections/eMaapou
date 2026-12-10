@@ -80,7 +80,8 @@ export const useSamples = defineStore(
       hasImage: {
         type: "boolean",
         value: false,
-        fields: ["has_image"],
+        fields: ["image_count"],
+        trueQueryValue: "[1 TO *]",
       } as BooleanFilter,
       hasCoordinates: {
         type: "boolean",
