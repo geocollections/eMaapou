@@ -94,6 +94,9 @@ export const FIELDS_SOLR_DRILLCORE = [
   "acronym",
 ].join(",");
 
+export const LOCALITY_PHOTO_QUERY = "format_value:image* AND uuid_filename:[* TO *]";
+export const LOCALITY_PHOTO_COUNT = `query({!join from=locality_id_s fromIndex=attachment to=id score=total v='(${LOCALITY_PHOTO_QUERY})^=1'})`;
+
 export const FIELDS_SOLR_LOCALITY = [
   "id",
   "id_l",
@@ -110,7 +113,7 @@ export const FIELDS_SOLR_LOCALITY = [
   "related_analyses",
   "related_drillcores",
   "related_files",
-  "related_images",
+  `related_images:${LOCALITY_PHOTO_COUNT}`,
   "related_stratotypes",
   "related_taxon_occurrences",
 ].join(",");

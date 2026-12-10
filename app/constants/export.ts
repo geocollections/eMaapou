@@ -1,3 +1,5 @@
+import { LOCALITY_PHOTO_COUNT } from "./fields";
+
 export const EXPORT_SOLR_ANALYSIS = [
   "acronym",
   "agent",
@@ -690,7 +692,7 @@ export const EXPORT_SOLR_LOCALITY = [
   "related_analyses",
   "related_drillcores",
   "related_files",
-  "related_images",
+  `related_images:${LOCALITY_PHOTO_COUNT}`,
   "related_references",
   "related_samples",
   "related_specimens",

@@ -1,4 +1,5 @@
 import type { VDataTable } from "vuetify/components";
+import { LOCALITY_PHOTO_COUNT } from "./fields";
 
 type WithRequired<T, K extends keyof T> = T & { [P in K]-?: T[P] };
 
@@ -1292,7 +1293,7 @@ export const HEADERS_LOCALITY: Headers = {
       value: "images",
       show: true,
       apiFieldValue: "related_images",
-      sortField: ["related_images"],
+      sortField: [LOCALITY_PHOTO_COUNT],
       ...narrowColumn,
     },
     stratotypes: {
