@@ -2,8 +2,6 @@
 import type { ComponentExposed } from "vue-component-type-helpers";
 import { FilterInputAutocomplete } from "#components";
 
-defineProps<{ imageView?: boolean }>();
-
 const emit = defineEmits<{
   update: [];
   reset: [];
@@ -157,8 +155,7 @@ function handleHasImageUpdate(checked: boolean) {
       />
     </UFormField>
     <UCheckbox
-      :disabled="imageView"
-      :model-value="imageView || (filters.hasImage.value[0] ?? 0) > 0"
+      :model-value="(filters.hasImage.value[0] ?? 0) > 0"
       :label="$t('filters.hasImage')"
       class="px-1 py-1.5"
       @update:model-value="handleHasImageUpdate(!!$event)"
