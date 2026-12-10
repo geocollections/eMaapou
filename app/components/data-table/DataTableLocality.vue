@@ -25,10 +25,12 @@ const tableAttrs = useBaseDataTableAttrs();
 const tableComponent = computed(() => props.modern ? PortalDataTable : BaseDataTable);
 const localityIds = computed(() => {
   const items = (tableAttrs.items ?? []) as LocalityTableItem[];
-  return [...new Set(items
-    .filter(item => (item.related_images ?? 0) > 0)
-    .map(item => Number(item.id))
-    .filter(Number.isSafeInteger))];
+  return [
+    ...new Set(items
+      .filter(item => (item.related_images ?? 0) > 0)
+      .map(item => Number(item.id))
+      .filter(Number.isSafeInteger)),
+  ];
 });
 const imageFacetQuery = computed(() => {
   const ids = localityIds.value;
@@ -46,7 +48,7 @@ const imageFacetQuery = computed(() => {
       query: "*",
       filter: [
         `locality_id:(${ids.join(" OR ")})`,
-        "format_value:image*",
+        LOCALITY_PHOTO_QUERY,
       ],
       limit: 0,
       facet: {
@@ -88,7 +90,11 @@ const imageByLocality = computed(() => {
 
 <template>
   <div class="h-full min-h-0">
-    <p v-if="imageFacetError" class="px-3 py-2 text-sm text-red-700" role="alert">
+    <p
+      v-if="imageFacetError"
+      class="px-3 py-2 text-sm text-red-700"
+      role="alert"
+    >
       {{ $t("locality.imagePreviewError") }}
     </p>
     <component
@@ -147,6 +153,7 @@ const imageByLocality = computed(() => {
             v-if="imageByLocality[String(item.id)]"
             :src="imageByLocality[String(item.id)]"
             provider="geocollections"
+            :modifiers="{ size: 'small' }"
             width="40"
             height="40"
             loading="lazy"

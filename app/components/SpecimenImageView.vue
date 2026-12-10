@@ -176,7 +176,7 @@ watch(() => props.items, () => {
         >
           <img
             v-if="!failedImages.has(item.image)"
-            :src="source(item.image)"
+            :src="source(item.image, 'small')"
             :alt="String(recordName(item))"
             loading="lazy"
             width="400"
