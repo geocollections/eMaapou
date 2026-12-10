@@ -458,7 +458,133 @@ useHead({
               {{ $t('specimen.pageTitle') }}
             </h1><p>{{ text.intro }}</p>
           </div>
-          <SpecimenIntroCollage :query="appliedSearch.imageQuery" :filters="appliedSearch.imageFilters" />
+          <svg
+            viewBox="46 17 328 128"
+            class="mx-auto h-28 w-full md:h-40"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <ellipse
+              cx="213"
+              cy="118"
+              rx="136"
+              ry="11"
+              class="fill-locality-hillside/65"
+            />
+            <g stroke-linecap="round" stroke-linejoin="round">
+              <path d="m75 85 48-49 216 27-48 53Z" class="fill-locality-pebble-light stroke-locality-bark" />
+              <path d="m86 83 40-40 200 24-39 42Z" class="fill-locality-limestone" />
+              <path d="m75 85 216 31 48-53-1 16-47 51-215-31Z" class="fill-locality-limestone-shadow stroke-locality-bark" />
+              <path
+                d="m291 116-1 13M171 96l41-44m30 52 38-42"
+                class="fill-none stroke-locality-strata"
+                stroke-width="2"
+              />
+              <path d="m159 101 42 6v10l-42-6Z" class="fill-locality-bark" />
+              <path d="m164 104 32 5v4l-32-4Z" class="fill-locality-reflection" />
+              <g class="fill-none stroke-locality-strata/80" stroke-width=".75">
+                <path d="m81 92 34 5q8 2 15 1t22 3m56 11 31 4q12 0 25 3l20 3m12-6 34-36" />
+                <path d="m82 96 24 3m19 4 22 3m80 10 16 3m64-15 17-17" />
+              </g>
+              <path d="m80 89 6 1-1 6-5-1Zm201 29 6 1-1 7-5-1Z" class="fill-locality-bark" />
+              <path d="m81 91 2 1m200 29 2 1" class="stroke-locality-pebble-light" />
+              <path d="M153 87c-19 5-40-7-40-25-1-18 17-31 34-28 20 2 32 18 28 35l-7 15Z" class="fill-locality-pebble-light stroke-locality-bark" />
+              <path
+                d="M164 82c13-13 9-31-5-39-15-8-34 0-36 14s10 25 22 22c11-2 17-14 11-22-5-7-15-7-19-1s0 13 6 12c4 0 6-4 3-6"
+                class="fill-none stroke-locality-bark"
+                stroke-width="1.7"
+              />
+              <path d="m116 53 7 3m-9 5 7 1m-6 7 8-2m-4 10 8-4m-1 10 6-6m1-40 2 6m6-7v6m8-5-2 5m9-3-3 5" class="fill-none stroke-locality-strata" />
+              <path d="M117 56q3-14 16-18m5-1 6-1m7 11q9 3 12 11" class="fill-none stroke-locality-reflection" />
+              <path d="m151 82-2 4m9-7-2 5m8-11-3 5m7-12-3 4" class="fill-none stroke-locality-strata" />
+              <defs>
+                <linearGradient
+                  id="specimen-trilobite-relief"
+                  x1="0%"
+                  y1="0%"
+                  x2="95%"
+                  y2="35%"
+                >
+                  <stop class="[stop-color:var(--color-locality-pine)]" />
+                  <stop offset=".38" class="[stop-color:var(--color-locality-needles)]" />
+                  <stop offset=".63" class="[stop-color:var(--color-locality-foliage)]" />
+                  <stop offset="1" class="[stop-color:var(--color-locality-marker)]" />
+                </linearGradient>
+                <path id="specimen-shell-valve" d="M0 13c-3-3-12-5-17-12-3-5-2-9 2-11 0-3 4-5 7-5 3-3 6-2 8-2 4-2 7 0 9 2 4-1 7 2 8 5 4 2 4 6 2 10C15 7 5 10 2 14l-2 2Z" />
+                <path id="specimen-shell-ribs" d="M-16-6Q-10 3-3 9m-10-20Q-9 0-2 9m-6-23Q-6-2-1 8m-2-23L0 7m4-22L2 7m7-20Q8-2 3 8m11-18Q12 0 5 8m12-13Q14 2 7 8" />
+              </defs>
+              <ellipse
+                cx="218"
+                cy="92"
+                rx="33"
+                ry="6"
+                class="fill-locality-rock-shadow/30"
+              />
+              <g transform="translate(210 63) rotate(-17)">
+                <path d="m-23 5 1-17 8-9 13-3 10 2 9-1 8 10-1 14-8 9-4 9-18 2-12-6Z" class="fill-locality-pebble-light stroke-locality-bark" />
+                <path d="m-23 5 6 10 12 6 18-2 4-9 8-9-3 11-7 11-20 3-15-7Z" class="fill-locality-rock-shadow" />
+                <use href="#specimen-shell-valve" class="fill-locality-sun stroke-locality-bark" />
+                <path d="M-17-2q8 11 17 13 12-4 18-13-3 9-12 13l-5 4q-12-6-18-17Z" class="fill-locality-limestone-shadow" />
+                <use
+                  href="#specimen-shell-ribs"
+                  class="fill-none stroke-locality-bark/80"
+                  stroke-width=".85"
+                />
+                <path d="M-14-6q10 9 23 5m-19 2q10 7 20 1m-13-15 2 10" class="fill-none stroke-locality-reflection" />
+              </g>
+              <g transform="translate(232 87) rotate(16) scale(.9 .58)">
+                <path d="m-23 5 1-17 8-9 13-3 10 2 9-1 8 10-1 14-8 9-4 9-18 2-12-6Z" class="fill-locality-limestone stroke-locality-strata" />
+                <use href="#specimen-shell-valve" class="fill-locality-limestone-shadow stroke-locality-strata" />
+                <use href="#specimen-shell-ribs" class="fill-none stroke-locality-pebble-light" />
+                <path d="M-18-5q0-9 9-10m-9 28 8 4m28-23 3 3" class="fill-none stroke-locality-hatching/75" />
+              </g>
+              <path d="m197 92 5-4 5 1-3 4Zm11 3 3-2 2 2-3 1Z" class="fill-locality-pebble-light" />
+              <path d="m197 92 7 1 3-4-1 4-5 2Z" class="fill-locality-rock-shadow" />
+              <ellipse
+                cx="281"
+                cy="93"
+                rx="35"
+                ry="6"
+                class="fill-locality-marker-shadow/20"
+              />
+              <g transform="translate(282 93) scale(1.34) translate(-282 -93)">
+                <path d="M259 93l-7-7 6-14 15-12 21-4 17 8-1 16-14 16-22 8Z" class="fill-locality-pebble-light stroke-locality-bark" />
+                <path d="m259 93 15 6 20-7 15-16 1-10 2 5-2 13-14 14-22 7Z" class="fill-locality-rock-shadow" />
+                <path d="m257 82 6-8 7-2m24 21 9-9m-29 14 8-2" class="fill-none stroke-locality-strata" />
+                <g transform="translate(282 78) rotate(54) scale(1.33)">
+                  <path
+                    d="m-11-14 6 2 4-2 5 1 4-1 4 4-1 10-2 9q-3 7-10 11-8-4-10-12l-2-9Z"
+                    fill="url(#specimen-trilobite-relief)"
+                    class="stroke-locality-bark"
+                  />
+                  <path d="M-4-12q4-3 8 0L3 3 0 12-4 4Z" class="fill-locality-foliage" />
+                  <g class="fill-none stroke-locality-pebble-light">
+                    <path d="M-11-7q4-1 7-4 4-2 8 0l6 3M-12-3q4 0 8-4 4-2 8 0l6 3M-11 1q4-1 7-4 4-2 8 0l6 3M-10 5q4-2 6-5 4-1 7 0l6 4M-9 8q4-2 5-5 4-1 7 0l5 4" />
+                    <path d="M-7 10q5-2 6-5m3 1 4 4m-7-3 1 5" stroke-width=".7" />
+                  </g>
+                </g>
+              </g>
+              <g transform="translate(294 132) rotate(-35)">
+                <ellipse
+                  cx="38"
+                  cy="3"
+                  rx="43"
+                  ry="3"
+                  class="fill-locality-marker-shadow/15"
+                />
+                <path d="M14-2q25 0 59-1 4 0 4 2t-4 2L14 3Z" class="fill-locality-pine stroke-locality-bark" />
+                <path d="m28-.5 39-1" class="fill-none stroke-locality-needles" />
+                <path d="m3-3 13 1v5L3 4Z" class="fill-locality-pebble-light stroke-locality-bark" />
+                <path d="m6-2 1 5m5-4 1 3" class="stroke-locality-strata" />
+                <path d="M3-3q-6-3-14 0l-7 1 5 3-3 1q8 4 19 2Z" class="fill-locality-sun stroke-locality-strata" />
+                <path
+                  d="m-12-1 11 2m-8 1 8 1"
+                  class="fill-none stroke-locality-hatching/65"
+                  stroke-width=".7"
+                />
+              </g>
+            </g>
+          </svg>
         </section>
         <UButton
           type="button"
