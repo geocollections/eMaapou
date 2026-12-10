@@ -10,6 +10,7 @@ import type {
 import { z } from "zod";
 
 export const LOCALITY_MAX_AGE = 4567;
+export const LOCALITY_ATTACHMENT_JOIN = "{!join from=id_l fromIndex=locality to=locality_id}";
 
 export const useLocalities = defineStore(
   "localities",
@@ -68,18 +69,30 @@ export const useLocalities = defineStore(
         type: "ageOverlap",
         fields: ["age_base", "age_top"],
       } as AgeOverlapFilter,
-    });
+    }, { hasImage: LOCALITY_PHOTO_COUNT });
 
     const hasGraphs = ref(false);
     const depth = "(depth:[* TO *] OR depth_interval:[* TO *])";
-    const graphFilter = [
+    const graphSources = [
       ["sample_data", depth],
       ["analysis_results", `${depth} AND method_id:[* TO *] AND parameter_id:[* TO *]`],
       ["attachment", "uuid_filename:*.las"],
-    ].map(([core, query]) => `_query_:"{!join from=locality_id fromIndex=${core} to=id_l}${query}"`).join(" OR ");
+    ];
+    function graphFilter(target: "id_l" | "locality_id") {
+      return graphSources.map(([core, query]) => `_query_:"{!join from=locality_id fromIndex=${core} to=${target}}${query}"`).join(" OR ");
+    }
     const solrFilters = computed(() => hasGraphs.value
-      ? [...fieldFilters.value, graphFilter]
+      ? [...fieldFilters.value, graphFilter("id_l")]
       : fieldFilters.value);
+
+    const imageFilters = computed(() => {
+      const joined = fieldFilters.value.map(filter => typeof filter === "string"
+        ? LOCALITY_ATTACHMENT_JOIN + filter
+        : Object.fromEntries(Object.entries(filter).map(([key, value]) => [key, LOCALITY_ATTACHMENT_JOIN + value])));
+      if (hasGraphs.value)
+        joined.push(graphFilter("locality_id"));
+      return joined;
+    });
 
     function resetFilters() {
       resetFieldFilters();
@@ -158,6 +171,7 @@ export const useLocalities = defineStore(
       filters,
       hasGraphs,
       solrFilters,
+      imageFilters,
       solrSort,
       headers,
       handleHeadersChange,
