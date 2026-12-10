@@ -1493,6 +1493,10 @@
       "readArticle": "Loe uudist"
     },
     "sampleSearch": {
+      "liveHint": "Otsing rakendub pärast lühikest kirjutamispausi.",
+      "numberHint": "Sisesta proovinumbri algus. Mitme numbri eraldamiseks kasuta koma.",
+      "depthHint": "Sügavus meetrites. Võid sisestada ühe või mõlemad piirid, näiteks 2,5 kuni 10.",
+      "depthNumber": "Sisesta null või positiivne arv. Kümnendmärgiks sobib koma või punkt.",
       "intro": "Otsi geoloogilisi proove numbri, leiukoha, kivimitüübi või sügavuse järgi. Vaata proovivõtukohti kaardil ja sirvi proovide fotosid."
     },
     "localitySearch": {

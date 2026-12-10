@@ -1493,6 +1493,10 @@
       "readArticle": "Read article"
     },
     "sampleSearch": {
+      "liveHint": "Results update after you pause typing.",
+      "numberHint": "Enter the start of a sample number. Separate multiple numbers with commas.",
+      "depthHint": "Depth in metres. Enter either or both limits, for example 2.5 to 10.",
+      "depthNumber": "Enter zero or a positive number. Use a point or comma for decimals.",
       "intro": "Find geological samples by number, locality, rock type or depth. Explore collection sites on the map and browse photographs of the samples."
     },
     "localitySearch": {

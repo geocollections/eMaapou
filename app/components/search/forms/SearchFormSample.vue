@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { ComponentExposed } from "vue-component-type-helpers";
+import debounce from "lodash/debounce";
 import { FilterInputAutocomplete, FilterInputHierarchy } from "#components";
 
 defineProps<{ imageView?: boolean }>();
@@ -49,7 +50,63 @@ const { suggest: suggestRock, hydrate: hydrateRock, getChildren: getRockChildren
   filter: filters.value.rock,
 });
 
+const numberOpen = ref(false);
+const depthOpen = ref(false);
+const numberDraft = ref(filters.value.number.value.join(", "));
+const depthDraft = ref(filters.value.depth.value.map(value => String(value ?? "")));
+const scheduleUpdate = debounce(() => handleUpdate(), 400);
+onBeforeUnmount(() => scheduleUpdate.cancel());
+
+function sampleNumbers(text: string) {
+  return [
+    ...new Set(text.split(",").map(value => value.trim()).filter(Boolean)),
+  ];
+}
+function updateNumbers(text: string) {
+  numberDraft.value = text;
+  filters.value.number.value = sampleNumbers(text);
+  scheduleUpdate();
+}
+watch(() => filters.value.number.value.join(","), (numbers) => {
+  if (sampleNumbers(numberDraft.value).join(",") !== numbers)
+    numberDraft.value = filters.value.number.value.join(", ");
+});
+
+function parseDepth(text: string) {
+  if (!text.trim())
+    return null;
+  const normalized = text.trim().replace(",", ".");
+  return /^(?:\d+(?:\.\d+)?|\.\d+)$/.test(normalized)
+    ? Number(normalized)
+    : Number.NaN;
+}
+const depthError = computed(() => {
+  const [min, max] = depthDraft.value.map(parseDepth);
+  if ([min, max].some(value => value != null && !Number.isFinite(value)))
+    return t("portal.sampleSearch.depthNumber");
+  return min != null && max != null && min > max
+    ? t("portal.rangeFilter.invalidDepth")
+    : "";
+});
+function updateDepth(index: number, text: string) {
+  depthDraft.value[index] = text;
+  if (depthError.value)
+    return;
+  filters.value.depth.value = [
+    parseDepth(depthDraft.value[0] ?? ""),
+    parseDepth(depthDraft.value[1] ?? ""),
+  ];
+  scheduleUpdate();
+}
+watch(() => JSON.stringify(filters.value.depth.value), () => {
+  if (depthDraft.value.some((text, index) => parseDepth(text) !== filters.value.depth.value[index]))
+    depthDraft.value = filters.value.depth.value.map(value => String(value ?? ""));
+});
+
 function handleReset() {
+  scheduleUpdate.cancel();
+  numberDraft.value = "";
+  depthDraft.value = ["", ""];
   emit("reset");
 }
 
@@ -76,6 +133,9 @@ function handleUpdate(excludeKey?: keyof typeof suggestionRefreshMap.value) {
 }
 
 function handleSubmit() {
+  if (depthError.value)
+    return;
+  scheduleUpdate.cancel();
   nextTick(() => {
     refreshSuggestionFilters(suggestionRefreshMap.value);
     emit("submit");
@@ -87,7 +147,7 @@ function handleSubmit() {
   <form class="portal-filter-form" @submit.prevent="handleSubmit">
     <UFormField
       :label="t('sample.pageTitle')"
-      :description="t('portal.common.searchWithEnter')"
+      :description="t('portal.sampleSearch.liveHint')"
       class="mb-2 px-1"
       :ui="{ label: 'text-[13px] text-portal-text', description: 'text-xs text-portal-muted' }"
     >
@@ -98,6 +158,7 @@ function handleSubmit() {
         color="neutral"
         class="w-full"
         :ui="{ base: 'min-h-11 rounded-portal-control ring-portal-border' }"
+        @update:model-value="scheduleUpdate()"
       />
     </UFormField>
     <UCheckbox
@@ -118,28 +179,62 @@ function handleSubmit() {
     </p>
     <USeparator />
     <div class="portal-filter-list">
-      <FilterInputText
-        v-model="filters.number.value"
+      <PortalFilterSection
+        v-model:open="numberOpen"
         :title="$t('filters.sampleNumber')"
-        value="number"
-        @update:model-value="handleUpdate()"
-      />
+        :selected-count="filters.number.value.length"
+      >
+        <UFormField :label="$t('filters.sampleNumber')" :description="t('portal.sampleSearch.numberHint')">
+          <UInput
+            :model-value="numberDraft"
+            class="w-full"
+            @update:model-value="updateNumbers(String($event))"
+          />
+        </UFormField>
+      </PortalFilterSection>
       <FilterInputAutocomplete
         ref="filterLocality"
         v-model="filters.locality.value"
+        initially-open
         :title="$t('filters.locality')"
         :query-function="suggestLocality"
         :hydration-function="hydrateLocality"
         value="locality"
         @update:model-value="handleUpdate('locality')"
       />
-      <FilterInputRange
-        v-model="filters.depth.value"
+      <PortalFilterSection
+        v-model:open="depthOpen"
         :title="$t('filters.depth')"
-        value="depth"
-        number-type="float"
-        @update:model-value="handleUpdate()"
-      />
+        :selected-count="filters.depth.value.some(value => value != null) ? 1 : 0"
+      >
+        <p class="portal-filter-hint">
+          {{ t('portal.sampleSearch.depthHint') }}
+        </p>
+        <div class="portal-filter-pair">
+          <UFormField
+            v-for="(label, index) in ['minimum', 'maximum']"
+            :key="label"
+            :label="t(`portal.rangeFilter.${label}`)"
+          >
+            <UInput
+              :model-value="depthDraft[index]"
+              inputmode="decimal"
+              :aria-invalid="!!depthError"
+              :aria-describedby="depthError ? 'sample-depth-error' : undefined"
+              class="w-full"
+              @update:model-value="updateDepth(index, String($event))"
+            />
+          </UFormField>
+        </div>
+        <p
+          v-if="depthError"
+          id="sample-depth-error"
+          role="status"
+          class="portal-range-error"
+        >
+          {{ depthError }}
+        </p>
+      </PortalFilterSection>
       <FilterInputHierarchy
         ref="filterStratigraphy"
         v-model="filters.stratigraphy.value"
