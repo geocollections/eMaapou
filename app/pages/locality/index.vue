@@ -15,7 +15,7 @@ const {
   setStateFromQueryParams,
   getQueryParams,
 } = localitiesStore;
-const { solrSort, solrQuery, solrFilters, options, headers, resultsCount }
+const { solrSort, solrQuery, solrFilters, imageFilters, options, headers, resultsCount }
   = storeToRefs(localitiesStore);
 const { filters } = storeToRefs(localitiesStore);
 
@@ -162,20 +162,13 @@ const {
 const currentView = computed(() => route.query.view === "image"
   ? "image"
   : "table");
-const localityJoin = "{!join from=id_l fromIndex=locality to=locality_id}";
 const { data: imageData, status: imageStatus, error: imageError, refresh: refreshImages } = await useSolrFetch<{
   response: { numFound: number; docs: any[] };
 }>("/attachment", {
   query: computed(() => ({
     json: {
-      query: localityJoin + solrQuery.value,
-      filter: [
-        "format_value:image*",
-        "uuid_filename:[* TO *]",
-        ...solrFilters.value.map(filter => typeof filter === "string"
-          ? localityJoin + filter
-          : Object.fromEntries(Object.entries(filter).map(([key, value]) => [key, localityJoin + value]))),
-      ],
+      query: LOCALITY_ATTACHMENT_JOIN + solrQuery.value,
+      filter: [LOCALITY_PHOTO_QUERY, ...imageFilters.value],
       fields: "id,image:uuid_filename,locality_id,locality,locality_en",
       sort: "id asc",
       limit: currentView.value === "image"
@@ -196,9 +189,6 @@ function setResultView(view: "table" | "image") {
       view: view === "image"
         ? view
         : undefined,
-      hasImage: view === "image"
-        ? "1-*"
-        : route.query.hasImage,
       page: undefined,
     },
   });
@@ -325,12 +315,7 @@ watch([
     resolvedFilterNames.value = names;
 }, { immediate: true });
 
-const activeFilters = computed(() => Object.entries({
-  ...route.query,
-  hasImage: currentView.value === "image" || (filters.value.hasImage.value[0] ?? 0) > 0
-    ? "1-*"
-    : route.query.hasImage,
-})
+const activeFilters = computed(() => Object.entries(route.query)
   .filter(([key, value]) => (key === "q" || key in filterLabels) && value != null && value !== "" && value !== "false")
   .flatMap(([key, value]) => {
     const values = ["name", "country", "reference"].includes(key)
@@ -360,8 +345,6 @@ const activeFilters = computed(() => Object.entries({
 
 function removeFilter(key: string, value: string) {
   const query: Record<string, any> = { ...route.query, page: "1" };
-  if (key === "hasImage" && currentView.value === "image")
-    delete query.view;
   const remaining = ["name", "country", "reference"].includes(key)
     ? filterValues(key).filter(item => item !== value)
     : [];
@@ -614,7 +597,6 @@ useHead({
               </UButton>
             </div>
             <SearchFormLocality
-              :image-view="currentView === 'image'"
               @submit="handleUpdate"
               @update="handleUpdate"
               @reset="handleReset"
@@ -638,7 +620,7 @@ useHead({
               {{ $t('common.showFilters') }}
             </UButton>
             <div class="specimen-search__toolbar">
-              <h2>{{ text.results }} <span v-if="status === 'success'">({{ ((currentView === 'image' ? imageData : data)?.response.numFound ?? 0).toLocaleString(locale) }})</span></h2>
+              <h2>{{ text.results }} <span v-if="(currentView === 'image' ? imageStatus : status) === 'success'">({{ ((currentView === 'image' ? imageData : data)?.response.numFound ?? 0).toLocaleString(locale) }})</span></h2>
               <UButton
                 type="button"
                 color="neutral"
@@ -717,7 +699,7 @@ useHead({
                     aria-hidden="true"
                   ><path :d="mdiImageMultipleOutline" /></svg>
                   <span>{{ $t('common.image') }}</span>
-                  <span v-if="imageData" class="specimen-view-switch__count">{{ imageData.response.numFound.toLocaleString(locale) }}</span>
+                  <span v-if="imageStatus === 'success' && imageData" class="specimen-view-switch__count">{{ imageData.response.numFound.toLocaleString(locale) }}</span>
                 </UButton>
               </div>
               <ClientOnly>

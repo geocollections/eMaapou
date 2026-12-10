@@ -467,7 +467,7 @@ useHead({
   <div class="specimen-search">
     <AppBar />
     <main class="specimen-search__main">
-      <div class="specimen-search__page">
+      <div class="portal-content-width pt-6 pb-8">
         <nav class="specimen-search__breadcrumbs" :aria-label="t('portal.common.breadcrumb')">
           <NuxtLink :to="localePath('/')">{{ $t('portal.common.home') }}</NuxtLink>
           <span aria-hidden="true">›</span><span>{{ $t('sample.pageTitle') }}</span>

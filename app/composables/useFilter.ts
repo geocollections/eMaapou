@@ -98,14 +98,17 @@ export type FilterUnion
     | DateFilter
     | ParameterFilter;
 
-export function useFilters<T extends { [K: string]: FilterUnion }>(initFilters: T) {
+export function useFilters<T extends { [K: string]: FilterUnion }>(
+  initFilters: T,
+  rangeFunctions: Partial<Record<keyof T, string>> = {},
+) {
   const filters = ref<T>(cloneDeep(initFilters));
   const solrFilters = computed(() => {
     return Object.entries<FilterUnion>(filters.value)
       .filter(([_key, value]) => isValidFilter(value))
       .reduce(
-        (acc, [_key, filter]) => {
-          const filterStr = getSolrFilter(filter);
+        (acc, [key, filter]) => {
+          const filterStr = getSolrFilter(filter, rangeFunctions[key]);
           if (!filterStr)
             return acc;
 
@@ -190,7 +193,7 @@ function escapeSpecialChars(s: string) {
   return s.replace(pattern, "\\$1");
 }
 
-function getSolrFilter(filter: FilterUnion) {
+function getSolrFilter(filter: FilterUnion, rangeFunction?: string) {
   switch (filter.type) {
     case "textList": {
       const lookupFn = getLookupFn(filter.lookup);
@@ -210,6 +213,18 @@ function getSolrFilter(filter: FilterUnion) {
         .join(" OR ");
     }
     case "range": {
+      if (rangeFunction) {
+        const [min, max] = filter.value;
+        const bounds = [
+          min !== null
+            ? `l=${min}`
+            : "",
+          max !== null
+            ? `u=${max}`
+            : "",
+        ].filter(Boolean);
+        return `{!frange ${bounds.join(" ")}}${rangeFunction}`;
+      }
       const start = isNil(filter.value[0])
         ? "*"
         : filter.value[0];

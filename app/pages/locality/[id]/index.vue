@@ -284,27 +284,89 @@ type LocalityImage = Image<{
   dateText: string | null;
 }>;
 
+interface FeaturedAttachment {
+  id: number;
+  filename: string;
+  author?: { name: string } | null;
+  date_created?: string | null;
+  date_created_free?: string | null;
+}
+
+async function fetchFeaturedPhotos(localityId: number) {
+  const photos = new Map<number, LocalityImage>();
+  let offset = 0;
+  while (true) {
+    const result = await $apiFetch<GeoloogiaListResponse<{ attachment: FeaturedAttachment | null }>>(`/localities/${localityId}/locality-images/`, {
+      query: {
+        expand: "attachment,attachment.author",
+        fields: "attachment.id,attachment.filename,attachment.author.name,attachment.date_created,attachment.date_created_free",
+        ordering: "sort,id",
+        limit: 100,
+        offset,
+      },
+    });
+    for (const { attachment } of result.results) {
+      if (attachment?.filename) {
+        photos.set(attachment.id, {
+          id: attachment.id,
+          filename: attachment.filename,
+          info: {
+            author: attachment.author?.name ?? null,
+            date: attachment.date_created ?? null,
+            dateText: attachment.date_created_free ?? null,
+          },
+        });
+      }
+    }
+    offset += result.results.length;
+    if (!result.next || !result.results.length)
+      return [...photos.values()];
+  }
+}
+
+interface GalleryAttachment {
+  id: string;
+  uuid_filename: string;
+  agent?: string;
+  author_free?: string;
+  date_created?: string;
+  date_created_free?: string;
+}
+
+let featuredPhotos: LocalityImage[] | undefined;
 async function imageQuery({ item, rows, page }: { item: Locality; rows: number; page: number }) {
-  const res = await $apiFetch<GeoloogiaListResponse>(`/localities/${item.id}/locality-images/`, {
+  featuredPhotos ??= await fetchFeaturedPhotos(item.id);
+  const offset = page * rows;
+  const images = featuredPhotos.slice(offset, offset + rows);
+  const filter = [LOCALITY_PHOTO_QUERY];
+  if (featuredPhotos.length)
+    filter.push(`-id:(${featuredPhotos.map(photo => photo.id).join(" OR ")})`);
+
+  const { response } = await $solrFetch<{ response: { numFound: number; docs: GalleryAttachment[] } }>("/attachment", {
     query: {
-      expand: "attachment,attachment.author",
-      fields: "attachment.id,attachment.filename,attachment.author.name,attachment.date_created,attachment.date_created_free",
-      limit: rows,
-      offset: rows * page,
-      ordering: "sort,id",
+      json: {
+        query: `locality_id:${item.id}`,
+        filter,
+        fields: "id,uuid_filename,agent,author_free,date_created,date_created_free",
+        sort: "id asc",
+        offset: Math.max(0, offset - featuredPhotos.length),
+        limit: rows - images.length,
+      },
     },
   });
-  const newImages = res.results
-    .map((image: any) => ({
-      id: image.attachment.id,
-      filename: image.attachment.filename,
+  for (const photo of response.docs) {
+    images.push({
+      id: Number(photo.id),
+      filename: photo.uuid_filename,
       info: {
-        author: image.attachment.author?.name,
-        date: image.attachment.date_created,
-        dateText: image.attachment.date_created_free,
+        author: photo.agent ?? photo.author_free ?? null,
+        date: photo.date_created ?? null,
+        dateText: photo.date_created_free ?? null,
       },
-    })) as LocalityImage[];
-  return { images: newImages, total: res.count, hasNext: !!res.next };
+    });
+  }
+  const total = featuredPhotos.length + response.numFound;
+  return { images, total, hasNext: offset + images.length < total };
 }
 
 const gallery = useTemplateRef("gallery");
