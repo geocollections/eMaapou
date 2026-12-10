@@ -109,15 +109,18 @@ const tableAttrs = useBaseDataTableAttrs();
     <template #item.date_collected="{ item }">
       {{ item.date_collected ? $formatDate(item.date_collected) : null }}
     </template>
+    <template #item.depth="{ item }">
+      {{ [item.depth, item.depth_interval].filter(value => value != null).map(value => value.toFixed(2)).join(" – ") || "—" }}
+    </template>
     <template #item.depthFrom="{ item }">
-      <span v-if="item.depth">
+      <span v-if="item.depth != null">
         {{
           item.depth.toFixed(2)
         }}
       </span>
     </template>
     <template #item.depthTo="{ item }">
-      <span v-if="item.depth_interval">
+      <span v-if="item.depth_interval != null">
         {{
           item.depth_interval.toFixed(2)
         }}
