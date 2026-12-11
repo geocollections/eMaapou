@@ -147,6 +147,7 @@
     "sarvAPI": "Public API"
   },
   "locality": {
+    "otherPhotos": "Other photographs",
     "viewPhotoDetails": "View photo details",
     "pageTitle": "Localities",
     "landingCard": "localities",

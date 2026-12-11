@@ -319,8 +319,11 @@ async function fetchFeaturedPhotos(localityId: number) {
       }
     }
     offset += result.results.length;
-    if (!result.next || !result.results.length)
-      return [...photos.values()];
+    if (!result.next || !result.results.length) {
+      return [
+        ...photos.values(),
+      ];
+    }
   }
 }
 
@@ -338,6 +341,13 @@ async function imageQuery({ item, rows, page }: { item: Locality; rows: number; 
   featuredPhotos ??= await fetchFeaturedPhotos(item.id);
   const offset = page * rows;
   const images = featuredPhotos.slice(offset, offset + rows);
+  return { images, total: featuredPhotos.length, hasNext: offset + images.length < featuredPhotos.length };
+}
+
+async function additionalImageQuery({ item, rows, page }: { item: Locality; rows: number; page: number }) {
+  featuredPhotos ??= await fetchFeaturedPhotos(item.id);
+  const offset = page * rows;
+  const images: LocalityImage[] = [];
   const filter = [LOCALITY_PHOTO_QUERY];
   if (featuredPhotos.length)
     filter.push(`-id:(${featuredPhotos.map(photo => photo.id).join(" OR ")})`);
@@ -349,8 +359,8 @@ async function imageQuery({ item, rows, page }: { item: Locality; rows: number; 
         filter,
         fields: "id,uuid_filename,agent,author_free,date_created,date_created_free",
         sort: "id asc",
-        offset: Math.max(0, offset - featuredPhotos.length),
-        limit: rows - images.length,
+        offset,
+        limit: rows,
       },
     },
   });
@@ -365,7 +375,7 @@ async function imageQuery({ item, rows, page }: { item: Locality; rows: number; 
       },
     });
   }
-  const total = featuredPhotos.length + response.numFound;
+  const total = response.numFound;
   return { images, total, hasNext: offset + images.length < total };
 }
 
@@ -385,6 +395,20 @@ async function getMoreImages() {
 }
 
 await getMoreImages();
+
+const { images: additionalImages, total: additionalTotal, nextImages: nextAdditionalImages } = useImages(additionalImageQuery);
+const additionalPhotoLoadFailed = ref(false);
+async function getMoreAdditionalImages() {
+  additionalPhotoLoadFailed.value = false;
+  try {
+    await nextAdditionalImages(props.locality);
+  }
+  catch {
+    additionalPhotoLoadFailed.value = true;
+  }
+}
+
+await getMoreAdditionalImages();
 
 const mapBaseLayer = computed(() => {
   if (country.value?.iso_3166_1_alpha_2 === "EE")
@@ -878,5 +902,70 @@ const relatedCardUi = {
         </LocalityGraphs>
       </div>
     </section>
+    <UCard
+      v-if="additionalImages.length || additionalPhotoLoadFailed"
+      as="section"
+      :ui="localityCardUi"
+      aria-labelledby="locality-additional-photos-title"
+    >
+      <div class="flex items-center justify-between gap-4 border-b border-portal-border bg-portal-mint/60 px-5 py-4 sm:px-6">
+        <h2 id="locality-additional-photos-title" class="m-0 text-[19px] font-semibold tracking-[-0.015em] text-portal-heading">
+          {{ t('locality.otherPhotos') }}
+        </h2>
+        <span class="text-sm tabular-nums text-portal-muted">{{ additionalTotal }}</span>
+      </div>
+      <div class="p-4 sm:p-5">
+        <ImageBar
+          large-preview
+          :images="additionalImages"
+          :total="additionalTotal"
+          @update="getMoreAdditionalImages"
+        >
+          <template #tooltipInfo="{ item }">
+            <div v-if="item.info.author">
+              <span class="font-bold">{{ $t("locality.author") }}: </span>
+              <span>{{ item.info.author }}</span>
+            </div>
+            <div v-if="item.info.date || item.info.dateText">
+              <span class="font-bold">{{ $t("locality.date") }}: </span>
+              <span v-if="item.info.date">
+                {{ $formatDate(item.info.date) }}
+              </span>
+              <span v-else>{{ item.info.dateText }}</span>
+            </div>
+            <NuxtLink
+              :to="localePath({ name: 'file-id', params: { id: item.id } })"
+              class="header-focus mt-2 inline-flex items-center gap-1 text-sm font-semibold text-portal-link underline underline-offset-2"
+            >
+              {{ $t("locality.viewPhotoDetails") }}
+            </NuxtLink>
+          </template>
+          <template #overlayInfo="{ item }">
+            <div v-if="item.info.author">
+              <span class="font-bold">{{ $t("locality.author") }}: </span>
+              <span>{{ item.info.author }}</span>
+            </div>
+            <div v-if="item.info.date || item.info.dateText">
+              <span class="font-bold">{{ $t("locality.date") }}: </span>
+              <span v-if="item.info.date">
+                {{ $formatDate(item.info.date) }}
+              </span>
+              <span v-else>{{ item.info.dateText }}</span>
+            </div>
+            <NuxtLink
+              :to="localePath({ name: 'file-id', params: { id: item.id } })"
+              class="header-focus mt-2 inline-flex items-center gap-1 text-sm font-semibold text-portal-link underline underline-offset-2"
+            >
+              {{ $t("locality.viewPhotoDetails") }}
+            </NuxtLink>
+          </template>
+        </ImageBar>
+        <PortalLoadError
+          v-if="additionalPhotoLoadFailed"
+          :message="t('portal.specimenGallery.failed')"
+          @retry="getMoreAdditionalImages"
+        />
+      </div>
+    </UCard>
   </div>
 </template>

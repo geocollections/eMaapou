@@ -152,6 +152,7 @@
     "geologyAPI": "SARV Avalik API"
   },
   "locality": {
+    "otherPhotos": "Teised fotod",
     "viewPhotoDetails": "Vaata foto andmeid",
     "pageTitle": "Lokaliteedid",
     "landingCard": "lokaliteeti",
