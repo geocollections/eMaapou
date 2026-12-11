@@ -371,17 +371,17 @@ useSeoMeta({
       <section
         v-if="closingPhotos.length"
         aria-labelledby="home-photos-title"
-        class="mt-12 mb-6 overflow-hidden rounded-portal-card border border-portal-border bg-portal-mint lg:mt-16"
+        class="mt-12 mb-6 overflow-hidden rounded-portal-card border border-portal-ocean-border bg-portal-ocean-light text-portal-heading lg:mt-16"
       >
         <div class="flex flex-wrap items-end justify-between gap-4 px-5 py-7 sm:px-8 lg:px-10 lg:py-10">
           <div>
-            <p class="mb-2 text-xs font-semibold tracking-widest text-portal-muted uppercase">
+            <p class="mb-2 text-xs font-semibold tracking-widest text-portal-primary uppercase">
               {{ t('portal.site.brand') }}
             </p>
             <h2 id="home-photos-title" class="m-0 text-2xl font-semibold tracking-tight text-portal-heading sm:text-3xl">
               {{ t('portal.home.photoJourney') }}
             </h2>
-            <p class="mt-2 mb-0 max-w-xl text-sm leading-relaxed text-portal-muted">
+            <p class="mt-2 mb-0 max-w-xl text-sm leading-relaxed text-portal-text">
               {{ t('portal.home.photoJourneyText') }}
             </p>
           </div>
@@ -390,6 +390,7 @@ useSeoMeta({
             variant="outline"
             color="neutral"
             trailing-icon="i-lucide-arrow-up-right"
+            class="border-portal-primary text-portal-primary hover:border-portal-primary-hover hover:bg-portal-primary hover:text-white"
           >
             {{ t('portal.home.explorePhotos') }}
           </UButton>
