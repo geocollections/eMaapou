@@ -5,7 +5,7 @@ export interface Image<T> {
   info: T;
 }
 
-const props = defineProps<{ images: Image<T>[]; total: number; featured?: boolean; loadNextPage?: () => Promise<void> }>();
+const props = defineProps<{ images: Image<T>[]; total: number; featured?: boolean; largePreview?: boolean; loadNextPage?: () => Promise<void> }>();
 const emit = defineEmits<{
   update: [];
   missing: [count: number];
@@ -184,7 +184,7 @@ function handleEnd() {
   <PortalPhotoViewer
     v-if="showOverlay"
     v-model="showOverlay"
-    :large-preview="featured"
+    :large-preview="featured || largePreview"
     :initial-slide="initIndex"
     :images="visibleImages"
     :total="total - missingCount"

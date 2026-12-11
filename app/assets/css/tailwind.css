@@ -11,6 +11,8 @@
   --color-primary-hover: #066975;
   --color-link: #076C78;
   --color-mint: #E4F3F0;
+  --color-ocean-light: #E9F4F4;
+  --color-ocean-border: #C6DEE1;
   --color-selected: #EFF8F6;
   --color-border: #D6DEE7;
   --color-border-hover: #94A3B8;
@@ -44,6 +46,8 @@
   --color-portal-primary-hover: var(--color-primary-hover);
   --color-portal-link: var(--color-link);
   --color-portal-mint: var(--color-mint);
+  --color-portal-ocean-light: var(--color-ocean-light);
+  --color-portal-ocean-border: var(--color-ocean-border);
   --color-portal-selected: var(--color-selected);
   --color-portal-border: var(--color-border);
   --color-portal-border-hover: var(--color-border-hover);

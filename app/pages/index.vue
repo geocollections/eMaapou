@@ -15,14 +15,40 @@ definePageMeta({ layout: false });
 const { t } = useI18n();
 const localePath = useLocalePath();
 const query = ref("");
-const heroImage
-  = "https://files.geocollections.info/large/6d01a29b-e7b9-4fb0-be00-5565199307a1.jpg";
-const photoAvailable = ref(true);
-const heroPhoto = ref<HTMLImageElement | null>(null);
-onMounted(() => {
-  if (heroPhoto.value?.complete && !heroPhoto.value.naturalWidth)
-    photoAvailable.value = false;
-});
+const { data: homePhotos } = await useHomePhotos();
+
+const photoGroups = computed(() => ({
+  collections: homePhotos.value.filter(photo => photo.category === "collections"),
+  places: homePhotos.value.filter(photo => photo.category === "places"),
+  research: homePhotos.value.filter(photo => photo.category === "research"),
+}));
+function photoRound(index: number) {
+  return [photoGroups.value.places[index], photoGroups.value.collections[index], photoGroups.value.research[index]]
+    .filter((photo): photo is NonNullable<typeof photo> => !!photo);
+}
+const heroBackgrounds = [
+  { id: 195377, filename: "1029d5d9-c4b5-4c67-bad6-a840cea12e53.jpg" },
+  { id: 195098, filename: "ed97029a-45eb-4abc-86e1-ef8d22dc0da2.jpg" },
+  { id: 121555, filename: "c33b841e-c7d8-4951-bd9a-3cdc18e4e343.jpg" },
+  { id: 121466, filename: "8c7b44a7-3dc4-4e50-8554-8b745f846514.jpg" },
+];
+const heroPhotoIndex = useState("home-hero-photo", () => Math.floor(Math.random() * heroBackgrounds.length));
+const heroBackground = computed(() => heroBackgrounds[heroPhotoIndex.value]!);
+const closingPhotos = computed(() => [
+  ...photoRound(0),
+  ...photoRound(1),
+  ...photoRound(2),
+].slice(0, 8));
+const closingLayout = [
+  "col-span-2 row-span-2 md:col-span-3",
+  "md:col-span-2",
+  "md:row-span-2",
+  "col-span-2 md:col-span-2",
+  "row-span-2 md:col-span-2",
+  "md:col-span-2",
+  "md:col-span-2 md:row-span-2",
+  "col-span-2 md:col-span-2",
+];
 const copy = computed(() => ({
   title: t("portal.home.title"),
   intro: t("portal.home.intro"),
@@ -45,6 +71,7 @@ const copy = computed(() => ({
 const categories = computed(() => [
   {
     id: "collections" as const,
+    image: "7c0d136d-4a38-4a86-95fb-b56d7cbf061d.jpg",
     title: copy.value.collections,
     description: copy.value.collectionsText,
     route: "specimen",
@@ -54,6 +81,7 @@ const categories = computed(() => [
   },
   {
     id: "research" as const,
+    image: "3a0956da-0d73-4289-be89-a3b15639f23d.jpg",
     title: copy.value.research,
     description: copy.value.researchText,
     route: "sample",
@@ -63,6 +91,7 @@ const categories = computed(() => [
   },
   {
     id: "places" as const,
+    image: "65487425-ab4e-4949-b30b-a4f67cab2e68.jpg",
     title: copy.value.places,
     description: copy.value.placesText,
     route: "locality",
@@ -118,48 +147,25 @@ useSeoMeta({
     >
       <section
         aria-labelledby="home-title"
-        class="relative isolate overflow-hidden rounded-portal-card border border-portal-border bg-portal-mint"
+        class="relative isolate overflow-hidden rounded-portal-card bg-portal-heading"
       >
-        <div
-          v-if="photoAvailable"
-          class="pointer-events-none absolute inset-x-0 top-0 h-32 sm:h-40 md:inset-y-0 md:right-0 md:left-auto md:h-full md:w-[49%]"
-          aria-hidden="true"
-        >
-          <img
-            ref="heroPhoto"
-            :src="heroImage"
-            alt=""
-            width="2000"
-            height="1333"
-            fetchpriority="high"
-            class="h-full w-full object-cover object-[65%_50%] mask-[linear-gradient(to_bottom,black_50%,transparent)] md:mask-none"
-            @error="photoAvailable = false"
-          >
-          <svg
-            viewBox="0 0 120 400"
-            preserveAspectRatio="none"
-            class="absolute inset-y-0 -left-px hidden h-full w-[22%] md:block"
-            aria-hidden="true"
-          >
-            <path d="M0 0h104c-9 49-46 61-42 105s27 59 12 104-50 73-43 113 20 55 15 78H0Z" class="fill-locality-limestone" />
-            <path d="M0 0h92c-10 45-46 66-41 107s24 57 11 99-50 77-44 117 20 57 16 77H0Z" class="fill-locality-hillside" />
-            <path d="M0 0h77c-8 43-45 67-40 110s26 57 12 96S4 277 6 317s16 61 12 83H0Z" class="fill-portal-mint" />
-            <path
-              d="M96 0c-8 45-46 65-41 106s26 59 12 100-49 77-43 116 21 59 16 78"
-              class="fill-none stroke-locality-strata/65"
-              vector-effect="non-scaling-stroke"
-            />
-          </svg>
-        </div>
-        <div
-          class="relative px-5 pb-7 sm:px-8 sm:pb-9 md:w-[55%] md:py-10 lg:px-12 lg:py-14 xl:px-16"
-          :class="photoAvailable ? 'pt-28 sm:pt-36' : 'pt-7 sm:pt-9'"
-        >
-          <h1 id="home-title" class="mb-5 text-portal-heading">
+        <NuxtImg
+          :key="heroBackground.id"
+          provider="geocollections"
+          :src="heroBackground.filename"
+          :modifiers="{ size: 'large' }"
+          alt=""
+          fetchpriority="high"
+          loading="eager"
+          class="absolute inset-0 h-full w-full object-cover object-center"
+        />
+        <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-portal-heading via-portal-heading/65 to-portal-heading/10 lg:bg-gradient-to-r lg:from-portal-heading/95 lg:via-portal-heading/65 lg:to-transparent" aria-hidden="true" />
+        <div class="relative px-6 pt-48 pb-24 sm:px-10 sm:pt-56 lg:w-[62%] lg:px-14 lg:py-24 xl:w-[57%] xl:px-16">
+          <h1 id="home-title" class="mb-5 text-white">
             <span class="block text-5xl leading-none font-bold tracking-[-.055em] sm:text-6xl lg:text-7xl">{{ t('portal.site.brand') }}</span>
             <span class="mt-3 block text-xl leading-tight font-medium tracking-tight sm:text-2xl lg:text-3xl">{{ copy.title.split('\n')[1] }}</span>
           </h1>
-          <p class="mb-7 max-w-[50ch] text-base leading-relaxed text-portal-text lg:mb-8">
+          <p class="mb-7 max-w-[50ch] text-base leading-relaxed text-white/90 lg:mb-8">
             {{ copy.intro }}
           </p>
           <form
@@ -203,6 +209,27 @@ useSeoMeta({
             </UButton>
           </form>
         </div>
+        <div class="absolute right-6 bottom-6 z-10 flex items-center gap-2 rounded-full bg-portal-heading/30 px-3 py-2 backdrop-blur-sm sm:right-8">
+          <button
+            v-for="(photo, index) in heroBackgrounds"
+            :key="photo.id"
+            type="button"
+            :aria-label="`${t('common.image')} ${index + 1}`"
+            :aria-pressed="heroPhotoIndex === index"
+            class="header-focus flex size-9 items-center justify-center rounded-full"
+            @click="heroPhotoIndex = index"
+          >
+            <span class="block h-2 rounded-full transition-all" :class="heroPhotoIndex === index ? 'w-6 bg-white' : 'w-2 bg-white/50'" />
+          </button>
+        </div>
+        <svg
+          viewBox="0 0 1400 65"
+          preserveAspectRatio="none"
+          class="pointer-events-none absolute inset-x-0 bottom-0 h-12 w-full opacity-25"
+          aria-hidden="true"
+        >
+          <path d="M0 55C250 5 400 80 700 35S1100 5 1400 40M0 65C250 15 400 90 700 45S1100 15 1400 50" class="fill-none stroke-white" />
+        </svg>
       </section>
 
       <section aria-labelledby="home-browse-title" class="mt-10 lg:mt-14">
@@ -218,10 +245,24 @@ useSeoMeta({
             :key="category.id"
             as="article"
             :ui="{
-              root: 'h-full rounded-portal-card border border-portal-border shadow-none ring-0 transition-[border-color,box-shadow] duration-200 hover:border-portal-primary/40 hover:shadow-[0_12px_32px_-24px_rgba(16,33,58,0.35)] focus-within:border-portal-focus bg-portal-subtle',
+              root: 'h-full rounded-portal-card border border-portal-ocean-border shadow-none ring-0 transition-[border-color,box-shadow] duration-200 hover:border-portal-primary/40 hover:shadow-[0_12px_32px_-24px_rgba(16,33,58,0.35)] focus-within:border-portal-focus bg-portal-ocean-light',
               body: 'flex h-full flex-col p-6 sm:p-7',
             }"
           >
+            <NuxtLink
+              :to="localePath({ name: category.route })"
+              :aria-label="category.title"
+              class="header-focus group relative mb-5 block h-48 overflow-hidden rounded-portal-card bg-portal-background sm:h-56"
+            >
+              <NuxtImg
+                provider="geocollections"
+                :src="category.image"
+                :modifiers="{ size: 'medium' }"
+                :alt="category.title"
+                loading="lazy"
+                class="absolute inset-0 h-full w-full object-cover transition-transform duration-500 motion-safe:group-hover:scale-105"
+              />
+            </NuxtLink>
             <ULink
               raw
               :to="localePath({ name: category.route })"
@@ -327,6 +368,43 @@ useSeoMeta({
           </ul>
         </UCard>
       </div>
+      <section
+        v-if="closingPhotos.length"
+        aria-labelledby="home-photos-title"
+        class="mt-12 mb-6 overflow-hidden rounded-portal-card border border-portal-ocean-border bg-portal-ocean-light text-portal-heading lg:mt-16"
+      >
+        <div class="flex flex-wrap items-end justify-between gap-4 px-5 py-7 sm:px-8 lg:px-10 lg:py-10">
+          <div>
+            <p class="mb-2 text-xs font-semibold tracking-widest text-portal-primary uppercase">
+              {{ t('portal.site.brand') }}
+            </p>
+            <h2 id="home-photos-title" class="m-0 text-2xl font-semibold tracking-tight text-portal-heading sm:text-3xl">
+              {{ t('portal.home.photoJourney') }}
+            </h2>
+            <p class="mt-2 mb-0 max-w-xl text-sm leading-relaxed text-portal-text">
+              {{ t('portal.home.photoJourneyText') }}
+            </p>
+          </div>
+          <UButton
+            :to="localePath({ name: 'search-photos' })"
+            variant="outline"
+            color="neutral"
+            trailing-icon="i-lucide-arrow-up-right"
+            class="border-portal-primary text-portal-primary hover:border-portal-primary-hover hover:bg-portal-primary hover:text-white"
+          >
+            {{ t('portal.home.explorePhotos') }}
+          </UButton>
+        </div>
+        <div class="grid auto-rows-[9rem] grid-cols-2 gap-1 md:auto-rows-[10rem] md:grid-cols-6 lg:auto-rows-[12rem]">
+          <HomePhotoTile
+            v-for="(photo, index) in closingPhotos"
+            :key="photo.id"
+            :photo="photo"
+            collage
+            :class="closingLayout[index]"
+          />
+        </div>
+      </section>
     </main>
     <AppFooter />
   </div>

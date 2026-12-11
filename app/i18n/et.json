@@ -152,6 +152,7 @@
     "geologyAPI": "SARV Avalik API"
   },
   "locality": {
+    "otherPhotos": "Teised fotod",
     "viewPhotoDetails": "Vaata foto andmeid",
     "pageTitle": "Lokaliteedid",
     "landingCard": "lokaliteeti",
@@ -1373,6 +1374,15 @@
       "loadMore": "Näita rohkem"
     },
     "home": {
+      "photoCollage": "Avasta geoloogia mitmekesisust",
+      "photoJourney": "Vaata maapõue lähemalt",
+      "photoJourneyText": "Ranniku pankadest pisimate kivististe detailideni. Avasta fotode kaudu meie kogusid ja nende lugusid.",
+      "explorePhotos": "Avasta fotosid",
+      "photoCategories": {
+        "collections": "Geoloogilised kogud",
+        "places": "Leiukohad ja maastikud",
+        "research": "Mikroskoopilised detailid"
+      },
       "title": "eMaapõu\nAvasta geoloogilisi andmeid",
       "intro": "Avasta kivimite, fossiilide ja maastike lugu. Tutvu SARV geoloogiliste kollektsioonide, teadusandmestike ja leiukohtadega. Leia seoseid eksemplaride, proovide ja teaduskirjete vahel, et toetada uurimistööd, õppimist ja uusi avastusi.",
       "placeholder": "Otsi eksemplare, proove, stratigraafiat, leiukohti…",
