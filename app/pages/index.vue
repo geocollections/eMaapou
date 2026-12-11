@@ -245,7 +245,7 @@ useSeoMeta({
             :key="category.id"
             as="article"
             :ui="{
-              root: 'h-full rounded-portal-card border border-portal-border shadow-none ring-0 transition-[border-color,box-shadow] duration-200 hover:border-portal-primary/40 hover:shadow-[0_12px_32px_-24px_rgba(16,33,58,0.35)] focus-within:border-portal-focus bg-portal-subtle',
+              root: 'h-full rounded-portal-card border border-portal-ocean-border shadow-none ring-0 transition-[border-color,box-shadow] duration-200 hover:border-portal-primary/40 hover:shadow-[0_12px_32px_-24px_rgba(16,33,58,0.35)] focus-within:border-portal-focus bg-portal-ocean-light',
               body: 'flex h-full flex-col p-6 sm:p-7',
             }"
           >
