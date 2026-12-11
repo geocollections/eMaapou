@@ -1374,6 +1374,15 @@
       "loadMore": "Load more"
     },
     "home": {
+      "photoCollage": "Discover the diversity of geology",
+      "photoJourney": "A closer look at our Earth",
+      "photoJourneyText": "From coastal cliffs to the smallest fossil details. Explore the photographs and the stories behind our collections.",
+      "explorePhotos": "Explore photographs",
+      "photoCategories": {
+        "collections": "Geological collections",
+        "places": "Localities and landscapes",
+        "research": "Microscopic details"
+      },
       "title": "eMaapõu\nExplore geological data",
       "intro": "Discover the stories behind rocks, fossils and landscapes. Explore geological collections, research datasets and places through the SARV geoscience data platform. Connect specimens, samples and scientific records to support research, learning and new discoveries.",
       "placeholder": "Search specimens, samples, stratigraphy, localities…",
