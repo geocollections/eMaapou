@@ -498,6 +498,9 @@
     "studied": "Studied"
   },
   "sample": {
+    "otherSearchSamples": "Other samples from this search",
+    "otherSearchDescription": "Browse the samples in your search results. A check mark identifies the sample you are viewing.",
+    "backToSearch": "Back to sample search",
     "pageTitle": "Samples",
     "landingCard": "samples",
     "general": "General info",
