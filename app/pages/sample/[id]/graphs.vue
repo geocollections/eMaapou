@@ -16,7 +16,7 @@ const chartTitle = computed(() => {
   }`;
 });
 
-const { data: taxons } = await useAsyncData("taxons", async () => {
+const { data: taxons, status, refresh } = await useAsyncData(`sample-taxa-chart-${props.sampleObject.id}`, async () => {
   const resultsResponse = await $apiFetch<GeoloogiaListResponse>(`/samples/${route.params.id}/sample-taxa/`, {
     query: {
       fields: "id,name,taxon.name,frequency",
@@ -36,10 +36,17 @@ const { data: taxons } = await useAsyncData("taxons", async () => {
 </script>
 
 <template>
-  <ChartTaxonPie
-    table-key="sample"
-    :table-id="route.params.id!.toString()"
-    :chart-title="chartTitle"
-    :taxon-data="taxons"
+  <PortalLoadError
+    v-if="status === 'error'"
+    :message="$t('portal.specimenSearch.failed')"
+    @retry="refresh()"
   />
+  <div v-else class="rounded-portal-control border border-portal-border bg-portal-background p-2 sm:p-4 [&_.chart]:h-[clamp(20rem,48vw,32rem)] [&_.chart]:min-h-0">
+    <ChartTaxonPie
+      table-key="sample"
+      :table-id="route.params.id!.toString()"
+      :chart-title="chartTitle"
+      :taxon-data="taxons"
+    />
+  </div>
 </template>
