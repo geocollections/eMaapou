@@ -1,5 +1,6 @@
 <script setup lang="ts">
 const route = useRoute();
+const isEmbedded = useRouteBaseName()(route) === "sample-id";
 const {
   options,
   handleUpdate,
@@ -10,6 +11,7 @@ const {
   searchParams,
   setStateFromQueryParams,
 } = useDataTableGeoloogiaApi({
+  syncQuery: !isEmbedded,
   initOptions: ATTACHMENT_LINK.options,
   initHeaders: HEADERS_ATTACHMENT,
 });
@@ -30,16 +32,18 @@ const { data, status, refresh } = await useApiFetch<GeoloogiaListResponse>(`/sam
     ordering: sortBy.value,
     ...searchParams.value,
   })),
-  watch: false,
+  watch: isEmbedded ? undefined : false,
 });
 
-watch(() => route.fullPath, async (toPath, fromPath) => {
-  if (toPath === fromPath)
-    return;
+if (!isEmbedded) {
+  watch(() => route.fullPath, async (toPath, fromPath) => {
+    if (toPath === fromPath)
+      return;
 
-  setStateFromQueryParams(route);
-  await refresh();
-});
+    setStateFromQueryParams(route);
+    await refresh();
+  });
+}
 
 const { exportData } = useExportApi(`/samples/${route.params.id}/attachments/`, {
   totalRows: computed(() => data.value?.count ?? 0),
@@ -62,8 +66,14 @@ const { exportData } = useExportApi(`/samples/${route.params.id}/attachments/`, 
 </script>
 
 <template>
+  <PortalLoadError
+    v-if="status === 'error'"
+    :message="$t('portal.specimenSearch.failed')"
+    @retry="refresh()"
+  />
   <DataTableAttachment
-    class="border-b"
+    v-else
+    :modern="isEmbedded"
     :items="data?.results ?? []"
     :count="data?.count ?? 0"
     :options="options"
