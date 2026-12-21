@@ -1,4 +1,6 @@
 <script setup lang="ts">
+const route = useRoute();
+const isEmbedded = useRouteBaseName()(route) === "sample-id";
 const {
   options,
   handleUpdate,
@@ -9,12 +11,13 @@ const {
   solrSort,
   setStateFromQueryParams,
 } = useDataTable({
+  syncQuery: !isEmbedded,
   initOptions: PREPARATION.options,
   initHeaders: HEADERS_PREPARATION,
 });
 
-const route = useRoute();
-setStateFromQueryParams(route);
+if (!isEmbedded)
+  setStateFromQueryParams(route);
 
 const { data, status, refresh } = await useSolrFetch("/preparation", {
   query: computed(() => ({
@@ -26,16 +29,18 @@ const { data, status, refresh } = await useSolrFetch("/preparation", {
       sort: solrSort.value,
     },
   })),
-  watch: false,
+  watch: isEmbedded ? undefined : false,
 });
 
-watch(() => route.fullPath, async (toPath, fromPath) => {
-  if (toPath === fromPath)
-    return;
+if (!isEmbedded) {
+  watch(() => route.fullPath, async (toPath, fromPath) => {
+    if (toPath === fromPath)
+      return;
 
-  setStateFromQueryParams(route);
-  await refresh();
-});
+    setStateFromQueryParams(route);
+    await refresh();
+  });
+}
 
 const { exportData } = useExportSolr("/preparation", {
   totalRows: computed(() => data.value?.response.numFound ?? 0),
@@ -51,8 +56,14 @@ const { exportData } = useExportSolr("/preparation", {
 </script>
 
 <template>
+  <PortalLoadError
+    v-if="status === 'error'"
+    :message="$t('portal.specimenSearch.failed')"
+    @retry="refresh()"
+  />
   <DataTablePreparation
-    class="border-b"
+    v-else
+    :modern="isEmbedded"
     :items="data?.response.docs ?? []"
     :count="data?.response.numFound ?? 0"
     :options="options"

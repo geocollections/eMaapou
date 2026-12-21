@@ -1,5 +1,6 @@
 <script setup lang="ts">
 const route = useRoute();
+const isEmbedded = useRouteBaseName()(route) === "sample-id";
 const {
   options,
   handleUpdate,
@@ -10,11 +11,13 @@ const {
   searchParams,
   setStateFromQueryParams,
 } = useDataTableGeoloogiaApi({
+  syncQuery: !isEmbedded,
   initOptions: SAMPLE_REFERENCE.options,
   initHeaders: HEADERS_SAMPLE_REFERENCE,
 });
 
-setStateFromQueryParams(route);
+if (!isEmbedded)
+  setStateFromQueryParams(route);
 
 const { data, status, refresh } = await useApiFetch<GeoloogiaListResponse>(`/samples/${route.params.id}/sample-references/`, {
   query: computed(() => ({
@@ -24,16 +27,18 @@ const { data, status, refresh } = await useApiFetch<GeoloogiaListResponse>(`/sam
     ordering: sortBy.value ?? "-reference__year",
     ...searchParams.value,
   })),
-  watch: false,
+  watch: isEmbedded ? undefined : false,
 });
 
-watch(() => route.fullPath, async (toPath, fromPath) => {
-  if (toPath === fromPath)
-    return;
+if (!isEmbedded) {
+  watch(() => route.fullPath, async (toPath, fromPath) => {
+    if (toPath === fromPath)
+      return;
 
-  setStateFromQueryParams(route);
-  await refresh();
-});
+    setStateFromQueryParams(route);
+    await refresh();
+  });
+}
 
 const { exportData } = useExportApi(`/samples/${route.params.id}/sample-references/`, {
   totalRows: computed(() => data.value?.count ?? 0),
@@ -48,8 +53,14 @@ const { exportData } = useExportApi(`/samples/${route.params.id}/sample-referenc
 </script>
 
 <template>
+  <PortalLoadError
+    v-if="status === 'error'"
+    :message="$t('portal.specimenSearch.failed')"
+    @retry="refresh()"
+  />
   <DataTableSampleReference
-    class="border-b"
+    v-else
+    :modern="isEmbedded"
     :items="data?.results ?? []"
     :count="data?.count ?? 0"
     :options="options"

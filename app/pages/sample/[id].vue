@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Tab } from "~/composables/useTabs";
-import { mdiImageFilterHdr, mdiRuler } from "@mdi/js";
+import { mdiSquareEditOutline } from "@mdi/js";
 
 const route = useRoute();
 const { $solrFetch, $apiFetch } = useNuxtApp();
@@ -312,12 +312,14 @@ const { data } = await useAsyncData("sample", async () => {
   }),
 });
 
+const resultsPerPage = 10;
 const {
   data: samplesRes,
   page,
   handleSelect,
   showDrawer,
 } = await useSearchResultsDrawer("/sample", {
+  perPage: resultsPerPage,
   routeName: "sample-id",
   solrParams: {
     query: solrQuery,
@@ -326,10 +328,18 @@ const {
   },
 });
 
+const pageCount = computed(() => Math.ceil((samplesRes.value?.response.numFound ?? 0) / resultsPerPage));
 const similarSamples = computed(() => samplesRes.value?.response.docs ?? []);
 
 const activeTabProps = computed(() => {
-  return getCurrentTabRouteProps(data.value?.tabs ?? []);
+  const tabs = data.value?.tabs ?? [];
+  const props = getCurrentTabRouteProps(tabs);
+  return props.sample
+    ? {
+        ...props,
+        relatedTabs: tabs.filter(tab => tab.type === "dynamic"),
+      }
+    : props;
 });
 
 redirectInvalidTab({
@@ -347,12 +357,11 @@ const title = computed(() =>
   || data.value.sample?.id
   }`.trim(),
 );
-const pageTitle = computed(() => `${t("sample.number")} ${title.value}`);
 
 function getDepthRange(sample: any) {
   const depth = sample?.depth;
   const depthInterval = sample?.depth_interval;
-  if (depth && depthInterval)
+  if (depth != null && depthInterval != null)
     return `${depth} - ${depthInterval}`;
 
   return depth;
@@ -364,59 +373,119 @@ useHead({
 </script>
 
 <template>
-  <TemplateDetail :show-similar="showDrawer">
+  <TemplateDetail :top-padding="0">
     <template #title>
-      <HeaderDetail :title="pageTitle">
-        <template #prepend>
-          <CategoryChip
-            :title="$t('common.sample')"
-            :to="localePath({ path: '/sample', query: getQueryParams() })"
-            :icon="mdiImageFilterHdr"
-          />
-        </template>
-        <template #tabs>
-          <DetailTabs :tabs="data.tabs" />
-        </template>
-        <template #titleAppend>
-          <EditButton :id="route.params.id as string" module="sample" />
-        </template>
-      </HeaderDetail>
+      <div class="relative isolate overflow-hidden bg-portal-background">
+        <div class="portal-content-width">
+          <div class="relative pt-5 pb-8">
+            <SampleIllustration class="pointer-events-none absolute right-0 bottom-0 h-20 w-auto opacity-30 sm:h-28" />
+            <nav class="relative mb-5 flex flex-wrap items-center gap-2 text-[13px] text-portal-muted" :aria-label="$t('common.sample')">
+              <ULink :to="localePath('/')" class="text-portal-link no-underline hover:underline">
+                {{ $t("portal.common.home") }}
+              </ULink>
+              <span aria-hidden="true">/</span>
+              <ULink :to="localePath({ path: '/sample', query: getQueryParams() })" class="text-portal-link no-underline hover:underline">
+                {{ $t("common.sample") }}
+              </ULink>
+              <span aria-hidden="true">/</span>
+              <span aria-current="page" class="text-portal-text">{{ title }}</span>
+            </nav>
+            <div class="relative flex flex-wrap items-end justify-between gap-6 border-l-[3px] border-portal-primary pl-5 sm:pl-7">
+              <div class="min-w-0">
+                <h1 class="m-0 text-[34px] leading-[1.1] font-semibold tracking-[-0.035em] text-portal-heading sm:text-[44px]">
+                  <span class="align-baseline tracking-normal text-portal-link">{{ $t("common.sample") }}</span>&nbsp;<span>{{ title }}</span>
+                </h1>
+              </div>
+              <UButton
+                size="lg"
+                color="neutral"
+                variant="outline"
+                :ui="{ base: 'border-portal-border bg-portal-background text-portal-link hover:bg-portal-mint' }"
+                class="relative min-w-45 shrink-0 justify-center rounded-full px-6 py-3 text-center font-semibold transition-colors"
+                @click="$openEdit('sample', route.params.id as string)"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  class="absolute left-4 size-5"
+                  aria-hidden="true"
+                ><path :d="mdiSquareEditOutline" fill="currentColor" /></svg>
+                <span class="block w-full text-center">{{ $t("common.linkToEdit") }}</span>
+              </UButton>
+            </div>
+          </div>
+        </div>
+      </div>
     </template>
     <NuxtPage v-bind="activeTabProps" />
-    <template #drawer>
-      <SearchResultsDrawer
-        :page="page"
-        :results="similarSamples"
-        :total-results="samplesRes?.response.numFound ?? 0"
-        :search-route="localePath({ path: '/sample', query: getQueryParams() })"
-        :get-result-route="(item) => localePath({ name: 'sample-id', params: { id: item.id } })
-        "
-        @page:next="page++"
-        @page:previous="page--"
-        @select="handleSelect"
-      >
-        <template #itemTitle="{ item: sample }">
-          <div class="font-weight-medium">
-            {{ sample.number ?? sample.id }}
+    <div v-if="showDrawer" class="portal-content-width">
+      <details open class="group overflow-hidden rounded-portal-card border border-portal-border bg-portal-background shadow-sm">
+        <summary class="header-focus flex cursor-pointer list-none items-center gap-4 bg-portal-mint/60 px-5 py-5 marker:hidden hover:bg-portal-mint sm:px-6">
+          <span class="grid size-11 shrink-0 place-items-center rounded-portal-card bg-portal-background text-portal-primary">
+            <UIcon
+              name="i-lucide-list"
+              class="size-5"
+              aria-hidden="true"
+            />
+          </span>
+          <span class="min-w-0 flex-1">
+            <span class="block text-lg font-semibold text-portal-heading">{{ $t("sample.otherSearchSamples") }}</span>
+            <span class="mt-1 block text-sm text-portal-muted">{{ $t("sample.otherSearchDescription") }}</span>
+          </span>
+          <UIcon
+            name="i-lucide-chevron-down"
+            class="shrink-0 text-portal-muted group-open:rotate-180"
+            aria-hidden="true"
+          />
+        </summary>
+        <div class="space-y-4 border-t border-portal-border p-5 sm:p-6">
+          <nav :aria-label="$t('sample.otherSearchSamples')" class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            <ULink
+              v-for="(sample, index) in similarSamples"
+              :key="sample.id"
+              :to="localePath({ name: 'sample-id', params: { id: sample.id } })"
+              class="header-focus flex items-center justify-between gap-3 rounded-portal-control border border-portal-border px-4 py-3 hover:border-portal-primary"
+              active-class="bg-portal-selected"
+              @click="handleSelect({ index, id: sample.id })"
+            >
+              <span class="min-w-0">
+                <span class="block break-words font-semibold">{{ sample.number || sample.id }}</span>
+                <span v-if="sample.depth != null" class="block text-xs text-portal-muted">{{ $t("sample.depth") }} · {{ getDepthRange(sample) }}</span>
+              </span>
+              <UIcon
+                :name="String(sample.id) === route.params.id ? 'i-lucide-check' : 'i-lucide-arrow-right'"
+                class="shrink-0"
+                aria-hidden="true"
+              />
+            </ULink>
+          </nav>
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <UButton
+              :to="localePath({ path: '/sample', query: getQueryParams() })"
+              icon="i-lucide-arrow-left"
+              variant="ghost"
+            >
+              {{ $t("sample.backToSearch") }}
+            </UButton>
+            <div v-if="pageCount > 1" class="flex items-center gap-2">
+              <UButton
+                icon="i-lucide-chevron-left"
+                variant="ghost"
+                :aria-label="$t('portal.common.previousPage')"
+                :disabled="page <= 1"
+                @click="page--"
+              />
+              <span class="text-sm tabular-nums text-portal-muted">{{ page }} / {{ pageCount }}</span>
+              <UButton
+                icon="i-lucide-chevron-right"
+                variant="ghost"
+                :aria-label="$t('portal.common.nextPage')"
+                :disabled="page >= pageCount"
+                @click="page++"
+              />
+            </div>
           </div>
-        </template>
-        <template #itemSubtitle="{ item: sample }">
-          <div v-if="sample.depth" class="d-flex align-center">
-            <VIcon start size="small">
-              {{ mdiRuler }}
-            </VIcon>
-            <span class="text--secondary">
-              {{ getDepthRange(sample) }}
-            </span>
-          </div>
-        </template>
-      </SearchResultsDrawer>
-    </template>
+        </div>
+      </details>
+    </div>
   </TemplateDetail>
 </template>
-
-<style scoped>
-.active-item {
-  background-color: rgba(var(--v-theme-accent-lighten-3), 0.2);
-}
-</style>

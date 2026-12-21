@@ -3,6 +3,8 @@ import type { Component } from "vue";
 
 const props = defineProps<{
   title: string;
+  initiallyOpen?: boolean;
+  icon?: string;
   thumbnailSize?: "small" | "medium";
   photos?: { id: string | number; filename: string }[];
   component: Component;
@@ -27,7 +29,7 @@ function openPreview(index: number) {
   previewOpen.value = true;
 }
 
-const expanded = ref(false);
+const expanded = ref(props.initiallyOpen === true);
 
 function handleToggle(event: Event) {
   const element = event.currentTarget;
@@ -38,10 +40,18 @@ function handleToggle(event: Event) {
 
 <template>
   <details
-    class="overflow-hidden rounded-portal-card border border-portal-border bg-portal-background shadow-sm"
+    :open="expanded"
+    class="group overflow-hidden rounded-portal-card border border-portal-border bg-portal-background shadow-sm"
     @toggle="handleToggle"
   >
-    <summary class="group flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 marker:hidden hover:bg-portal-subtle sm:px-6">
+    <summary :class="{ 'bg-portal-mint/50': icon }" class="header-focus flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 marker:hidden hover:bg-portal-subtle sm:px-6">
+      <span
+        v-if="icon"
+        class="grid size-11 shrink-0 place-items-center rounded-portal-card border border-portal-border bg-portal-background text-portal-primary"
+        aria-hidden="true"
+      >
+        <UIcon :name="icon" class="size-5" />
+      </span>
       <span v-if="photos?.length" class="flex min-w-0 flex-1 items-center gap-4">
         <span class="shrink-0 font-semibold text-portal-heading">{{ title }}</span>
         <span ref="strip" class="flex min-w-0 flex-1 gap-[8px]">

@@ -503,6 +503,9 @@
     "studied": "Uuringu aeg"
   },
   "sample": {
+    "otherSearchSamples": "Teised proovid samast otsingust",
+    "otherSearchDescription": "Siin saad liikuda oma otsingutulemuste vahel. Praegu avatud proov on märgitud linnukesega.",
+    "backToSearch": "Tagasi proovide otsingusse",
     "pageTitle": "Proovid",
     "landingCard": "proovi",
     "general": "Üldinfo",

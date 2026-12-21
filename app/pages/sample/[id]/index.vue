@@ -1,13 +1,33 @@
 <script setup lang="ts">
+import type { Component } from "vue";
 import type { Sample } from "../[id].vue";
+
 import type { MapOverlay } from "~/components/map/MapDetail.client.vue";
+import SampleAnalyses from "./analyses.vue";
+import SampleAnalysisResults from "./analysis-results.vue";
+import SampleAttachments from "./attachments.vue";
+import SampleGraphs from "./graphs.vue";
+import SamplePreparations from "./preparations.vue";
+import SampleReferences from "./references.vue";
+import SampleTaxa from "./taxa.vue";
 
 const props = defineProps<{
   sample: Sample;
+  relatedTabs: HydratedTab[];
 }>();
 
+const sections: Record<string, { component: Component; icon: string }> = {
+  "sample-id-analyses": { component: SampleAnalyses, icon: "i-lucide-flask-conical" },
+  "sample-id-analysis-results": { component: SampleAnalysisResults, icon: "i-lucide-chart-column" },
+  "sample-id-preparations": { component: SamplePreparations, icon: "i-lucide-microscope" },
+  "sample-id-taxa": { component: SampleTaxa, icon: "i-lucide-leaf" },
+  "sample-id-attachments": { component: SampleAttachments, icon: "i-lucide-paperclip" },
+  "sample-id-references": { component: SampleReferences, icon: "i-lucide-book-open" },
+  "sample-id-graphs": { component: SampleGraphs, icon: "i-lucide-chart-scatter" },
+};
+
 const localePath = useLocalePath();
-const { $formatDate } = useNuxtApp();
+const { $formatDate, $solrFetch } = useNuxtApp();
 
 const sampleImageFunc = useSampleImageFunction();
 const { images, total, nextImages } = useImages(sampleImageFunc);
@@ -16,7 +36,38 @@ async function getMoreImages() {
   await nextImages(props.sample);
 }
 
-await getMoreImages();
+const photoLoadFailed = ref(false);
+async function loadPhotos() {
+  photoLoadFailed.value = false;
+  try {
+    await getMoreImages();
+  }
+  catch {
+    photoLoadFailed.value = true;
+  }
+}
+await loadPhotos();
+
+// The search gallery can also use the image indexed directly on the sample.
+const { data: indexedPhoto } = await useAsyncData(`sample-cover-${props.sample.id}`, async () => {
+  const result = await $solrFetch<SolrResponse<{ image?: string }>>("/sample", {
+    query: { q: `id:${props.sample.id}`, fl: "image", rows: 1 },
+  });
+  return result.response.docs[0]?.image ?? "";
+});
+const additionalCover = computed(() => indexedPhoto.value && !images.value.some(photo => photo.filename === indexedPhoto.value)
+  ? [
+      {
+        id: -props.sample.id,
+        filename: indexedPhoto.value,
+        info: { author: null, date: null, dateText: null },
+      },
+    ]
+  : []);
+const gallery = computed(() => [
+  ...additionalCover.value,
+  ...images.value,
+]);
 
 const parentSpecimen = computed(() => props.sample.specimen);
 const parent = computed(() => props.sample.parent);
@@ -106,13 +157,22 @@ const mapOverlays = computed(() => {
 </script>
 
 <template>
-  <div class="portal-content-margin portal-content">
-    <div v-if="images.length > 0" class="portal-row">
-      <div class="portal-column">
+  <div class="portal-content-width space-y-5 pt-8 pb-16">
+    <PortalLoadError
+      v-if="photoLoadFailed"
+      :message="$t('portal.specimenGallery.failed')"
+      @retry="loadPhotos"
+    />
+    <div v-if="gallery.length" class="min-w-0 overflow-hidden rounded-portal-card border border-portal-border bg-portal-background shadow-sm">
+      <h2 class="m-0 border-b border-portal-border bg-portal-mint/60 px-5 py-4 text-[19px] font-semibold text-portal-heading">
+        {{ $t("portal.specimenDetail.photographs") }}
+      </h2>
+      <div class="p-4">
         <ImageBar
-          :images="images"
-          :total="total"
-          @update="getMoreImages"
+          featured
+          :images="gallery"
+          :total="total + additionalCover.length"
+          @update="loadPhotos"
         >
           <template #tooltipInfo="{ item }">
             <div v-if="item.info.author">
@@ -143,11 +203,14 @@ const mapOverlays = computed(() => {
         </ImageBar>
       </div>
     </div>
-    <div class="portal-row">
+    <div class="grid items-start gap-5" :class="{ 'lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]': showMap }">
       <div
-        class="portal-record-primary"
+        class="min-w-0 overflow-hidden rounded-portal-card border border-portal-border bg-portal-background shadow-sm"
       >
-        <table class="portal-bordered-table">
+        <h2 class="m-0 border-b border-portal-border bg-portal-mint/60 px-5 py-4 text-[19px] font-semibold text-portal-heading">
+          {{ $t("sample.general") }}
+        </h2>
+        <table class="w-full text-left text-sm [&_td]:px-5 [&_td]:py-2 [&_th]:px-5 [&_tr+tr]:border-t [&_tr+tr]:border-portal-border">
           <tbody>
             <TableRow
               :title="$t('sample.number')"
@@ -460,11 +523,10 @@ const mapOverlays = computed(() => {
       </div>
       <div
         v-if="showMap"
-        class="portal-column-third"
+        class="min-w-0 overflow-hidden rounded-portal-card border border-portal-border bg-portal-background shadow-sm"
       >
         <MapDetail
-          v-if="showMap"
-          class="mb-4"
+
           :base-layer="mapBaseLayer"
           :overlays="mapOverlays"
           :center="mapCenter"
@@ -472,5 +534,21 @@ const mapOverlays = computed(() => {
         />
       </div>
     </div>
+    <section v-if="relatedTabs.length" class="space-y-3 pt-3">
+      <h2 class="mb-4 flex items-center gap-3 text-xl font-semibold text-portal-heading">
+        <span aria-hidden="true" class="h-1 w-10 rounded-full bg-portal-primary" />
+        {{ $t("portal.specimenDetail.exploreRelatedData") }}
+      </h2>
+      <LocalityRelatedDataBlock
+        v-for="tab in relatedTabs"
+        :key="tab.routeName"
+        initially-open
+        :title="$t(tab.title, { number: tab.type === 'dynamic' ? tab.count : 0 })"
+        :icon="sections[tab.routeName]!.icon"
+        :photos="tab.routeName === 'sample-id-attachments' ? images : undefined"
+        :component="sections[tab.routeName]!.component"
+        :component-props="tab.props"
+      />
+    </section>
   </div>
 </template>
