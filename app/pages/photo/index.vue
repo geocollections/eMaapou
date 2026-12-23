@@ -177,6 +177,59 @@ watch(compact, (value) => {
   filtersOpen.value = !value;
 }, { immediate: true });
 
+const photoForm = useTemplateRef<{ selectedName: (key: string, value: string) => string | undefined }>("photoForm");
+
+function appliedValues(key: string) {
+  const raw = route.query[key];
+  if (typeof raw !== "string" || !raw)
+    return [];
+  const type = filters.value[key as keyof typeof filters.value]?.type;
+  return type === "idList" || type === "textList"
+    ? raw.split(",").filter(Boolean)
+    : [raw];
+}
+
+const activeFilters = computed(() => [
+  "q",
+  ...Object.keys(filters.value),
+].flatMap((key) => {
+  const labelKey = key === "size"
+    ? "imageSize"
+    : key === "geometry"
+      ? "map"
+      : key;
+  const label = key === "q"
+    ? t("portal.common.search")
+    : t(`filters.${labelKey}`);
+  return appliedValues(key).map((value) => {
+    let name = photoForm.value?.selectedName(key, value) || value;
+    if (key === "geometry")
+      name = "";
+    if (key === "size" || key === "date") {
+      name = value.split(key === "date"
+        ? "~"
+        : "-").join(" – ");
+    }
+    return {
+      key,
+      value,
+      caption: name
+        ? `${label}: ${name}`
+        : label,
+    };
+  });
+}));
+
+function removeFilter(key: string, value: string) {
+  const query: typeof route.query = { ...route.query, page: "1" };
+  const remaining = appliedValues(key).filter(item => item !== value);
+  if (remaining.length)
+    query[key] = remaining.join(",");
+  else
+    delete query[key];
+  router.push({ query });
+}
+
 const copyStatus = ref("");
 async function copySearchLink() {
   try {
@@ -358,6 +411,7 @@ useHead({
               </UButton>
             </div>
             <SearchFormPhoto
+              ref="photoForm"
               @update="handleUpdate"
               @submit="handleUpdate"
               @reset="handleReset"
@@ -384,6 +438,34 @@ useHead({
                 {{ t('portal.specimenSearch.copy') }}
               </UButton>
               <span role="status">{{ copyStatus }}</span>
+            </div>
+            <div
+              v-if="activeFilters.length"
+              class="specimen-search__chips"
+              role="group"
+              :aria-label="t('portal.common.activeFilters')"
+            >
+              <span>{{ t('portal.common.activeFilters') }}:</span>
+              <UButton
+                v-for="filter in activeFilters"
+                :key="`${filter.key}:${filter.value}`"
+                type="button"
+                color="neutral"
+                variant="ghost"
+                :aria-label="`${t('portal.common.removeFilter')}: ${filter.caption}`"
+                @click="removeFilter(filter.key, filter.value)"
+              >
+                <span>{{ filter.caption }}</span><UIcon name="i-lucide-x" class="portal-filter-chip-close" />
+              </UButton>
+              <UButton
+                type="button"
+                color="neutral"
+                variant="ghost"
+                class="specimen-search__clear"
+                @click="handleReset"
+              >
+                {{ t('portal.common.clearAll') }}
+              </UButton>
             </div>
             <div class="specimen-results-toolbar">
               <div

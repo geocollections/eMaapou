@@ -53,6 +53,18 @@ const filterLocality = ref<ComponentExposed<typeof FilterInputAutocomplete>>();
 const filterInstitution = ref<ComponentExposed<typeof FilterInputAutocomplete>>();
 const filterAuthor = ref<ComponentExposed<typeof FilterInputAutocomplete>>();
 
+function selectedName(key: string, value: string) {
+  const fields = {
+    author: filterAuthor.value,
+    country: filterCountry.value,
+    locality: filterLocality.value,
+    institution: filterInstitution.value,
+  };
+  return fields[key as keyof typeof fields]?.selectedItems.find(item => String(item.id) === value)?.name;
+}
+
+defineExpose({ selectedName });
+
 const suggestionRefreshMap = computed(() => ({
   country: filterCountry.value?.refreshSuggestions,
   locality: filterLocality.value?.refreshSuggestions,
