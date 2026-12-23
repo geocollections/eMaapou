@@ -1032,6 +1032,7 @@
     "textHint": "Separate multiple terms with commas. Up to 256 characters.",
     "pixelHint": "Enter a positive whole number of pixels.",
     "dateHint": "Dates must be today or earlier, and the start must precede or equal the end.",
+    "searchIntro": "Search geological photographs by photographer, location, date and keyword.",
     "landingCard": "photos",
     "pageTitle": "Photo Archive",
     "id": "ID",
