@@ -16,7 +16,7 @@ const props = withDefaults(defineProps<{
   loading?: boolean;
   error?: boolean;
   geometry?: any | null;
-  recordType?: "specimen" | "locality" | "sample";
+  recordType?: "specimen" | "locality" | "sample" | "photo";
 }>(), {
   recordType: "specimen",
 });
@@ -126,6 +126,9 @@ let locationPopup: L.Popup | undefined;
 interface MapPointRecord {
   id: string | number;
   number?: string;
+  title?: string;
+  title_en?: string;
+  image_number?: string;
   specimen_full_name?: string;
   taxon?: string;
   locality_id?: string | number;
@@ -138,7 +141,9 @@ function exactCoordinateFilter(field: "latitude" | "longitude", value: number) {
 
 const { data: pointData, status: pointStatus, refresh: refreshRecords } = await useSolrFetch<{
   response: { numFound: number; docs: MapPointRecord[] };
-}>(`/${props.recordType}`, {
+}>(`/${props.recordType === "photo"
+  ? "attachment"
+  : props.recordType}`, {
   key: `${props.recordType}-map-records-${useId()}`,
   query: computed(() => ({
     json: {
@@ -155,7 +160,9 @@ const { data: pointData, status: pointStatus, refresh: refreshRecords } = await 
         ? "id,locality,locality_en"
         : props.recordType === "sample"
           ? "id,number,locality_id,locality,locality_en"
-          : "id,specimen_full_name,taxon,locality_id,locality,locality_en",
+          : props.recordType === "photo"
+            ? "id,image_number,title,title_en,locality_id,locality,locality_en"
+            : "id,specimen_full_name,taxon,locality_id,locality,locality_en",
     },
   })),
   immediate: false,
@@ -195,11 +202,18 @@ function pointRecordName(item: MapPointRecord) {
       : item.locality_en;
     return localizedName || item.locality || item.locality_en || String(item.id);
   }
+  if (props.recordType === "photo") {
+    return (locale.value === "en"
+      ? item.title_en || item.title
+      : item.title || item.title_en) || item.image_number || String(item.id);
+  }
   return item.number || item.specimen_full_name || String(item.id);
 }
 function pointRecordTo(item: MapPointRecord) {
   return localePath({
-    name: `${props.recordType}-id`,
+    name: props.recordType === "photo"
+      ? "file-id"
+      : `${props.recordType}-id`,
     params: { id: item.id },
   });
 }
@@ -424,14 +438,16 @@ onBeforeUnmount(() => map?.remove());
       >
         {{ locations.length.toLocaleString(locale) }} {{ controls.locations }}
       </UBadge>
-      <button
+      <UButton
         v-if="!wheelZoomActive && !selectedLocation"
         type="button"
+        color="neutral"
+        variant="ghost"
         class="specimen-map-zoom-instruction"
         @click.stop="activateWheelZoom(map)"
       >
         {{ wheelZoomInstruction }}
-      </button>
+      </UButton>
       <p
         v-if="loading || error || !locations.length || tileError || locationMessage"
         class="specimen-map-status"

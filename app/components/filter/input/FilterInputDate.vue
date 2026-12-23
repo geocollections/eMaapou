@@ -6,10 +6,18 @@ const open = ref(false);
 const input = ref();
 const draft = ref<[string | undefined, string | undefined]>([...props.modelValue]);
 const today = new Date().toISOString().slice(0, 10);
-watch(() => props.modelValue, value => draft.value = [...value]);
+watch(() => props.modelValue, (value, previous) => {
+  if (value[0] !== previous[0] || value[1] !== previous[1])
+    draft.value = [...value];
+});
+const invalid = computed(() => {
+  const [start, end] = draft.value;
+  return !!((start && start > today) || (end && end > today) || (start && end && start > end));
+});
 useFilterFocus(open, input);
 function apply() {
-  emit("update:modelValue", [...draft.value]);
+  if (!invalid.value)
+    emit("update:modelValue", [draft.value[0] || undefined, draft.value[1] || undefined]);
 }
 function clear() {
   draft.value = [undefined, undefined];
@@ -49,5 +57,12 @@ const label = computed(() => `${props.modelValue[0] ?? "*"} – ${props.modelVal
         />
       </UFormField>
     </div>
+    <p
+      v-if="invalid"
+      role="alert"
+      class="portal-range-error"
+    >
+      {{ t('photo.dateHint') }}
+    </p>
   </PortalFilterSection>
 </template>

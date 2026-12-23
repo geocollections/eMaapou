@@ -31,10 +31,6 @@ const emit = defineEmits<{
   "update:modelValue": [value: T[]];
 }>();
 
-defineExpose({
-  refreshSuggestions,
-});
-
 const { t } = useI18n();
 
 const query = ref("");
@@ -48,6 +44,8 @@ const pagination = ref({
 const showPagination = computed(() => props.perPage > -1);
 
 const selectedItems = shallowRef<Suggestion<T>[]>([]);
+
+defineExpose({ refreshSuggestions, selectedItems });
 
 const selectedIds = computed(() => selectedItems.value.map(i => i.id));
 

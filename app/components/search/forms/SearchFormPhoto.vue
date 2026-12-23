@@ -53,12 +53,26 @@ const filterLocality = ref<ComponentExposed<typeof FilterInputAutocomplete>>();
 const filterInstitution = ref<ComponentExposed<typeof FilterInputAutocomplete>>();
 const filterAuthor = ref<ComponentExposed<typeof FilterInputAutocomplete>>();
 
+function selectedName(key: string, value: string) {
+  const fields = {
+    author: filterAuthor.value,
+    country: filterCountry.value,
+    locality: filterLocality.value,
+    institution: filterInstitution.value,
+  };
+  return fields[key as keyof typeof fields]?.selectedItems.find(item => String(item.id) === value)?.name;
+}
+
+defineExpose({ selectedName });
+
 const suggestionRefreshMap = computed(() => ({
   country: filterCountry.value?.refreshSuggestions,
   locality: filterLocality.value?.refreshSuggestions,
   institution: filterInstitution.value?.refreshSuggestions,
   author: filterAuthor.value?.refreshSuggestions,
 }));
+
+const scheduleUpdate = useDebounceFn(() => handleUpdate(), 400);
 
 function handleReset() {
   emit("reset");
@@ -78,119 +92,117 @@ function handleSubmit() {
 </script>
 
 <template>
-  <div>
-    <VForm class="pb-10" @submit.prevent="handleSubmit">
-      <SearchFormInput v-model="query" />
-      <SearchActions class="mb-3" @click="handleReset" />
-      <VDivider class="mx-2" />
-      <VExpansionPanels
-        variant="accordion"
-        class="px-2"
-        multiple
-      >
-        <FilterInputText
-          v-model="filters.title.value"
-          :title="$t('filters.title')"
-          value="title"
-          @update:model-value="handleUpdate()"
-        />
-        <FilterInputAutocomplete
-          ref="filterAuthor"
-          v-model="filters.author.value"
-          :title="$t('filters.author')"
-          :query-function="suggestAuthor"
-          :hydration-function="hydrateAuthor"
-          value="author"
-          @update:model-value="handleUpdate('author')"
-        />
-        <FilterInputText
-          v-model="filters.authorText.value"
-          :title="$t('filters.authorText')"
-          value="authorText"
-          @update:model-value="handleUpdate()"
-        />
-        <FilterInputDate
-          v-model="filters.date.value"
-          :title="$t('filters.date')"
-          value="date"
-          @update:model-value="handleUpdate()"
-        />
-        <FilterInputText
-          v-model="filters.dateText.value"
-          :title="$t('filters.dateText')"
-          value="dateText"
-          @update:model-value="handleUpdate()"
-        />
-        <FilterInputText
-          v-model="filters.description.value"
-          :title="$t('filters.description')"
-          value="description"
-          @update:model-value="handleUpdate()"
-        />
-        <FilterInputText
-          v-model="filters.tags.value"
-          :title="$t('filters.tags')"
-          value="tags"
-          @update:model-value="handleUpdate()"
-        />
-        <FilterInputText
-          v-model="filters.people.value"
-          :title="$t('filters.people')"
-          value="people"
-          @update:model-value="handleUpdate()"
-        />
-        <FilterMap
-          v-model="filters.geometry.value"
-          value="map"
-          @update:model-value="handleUpdate()"
-        />
-        <FilterInputAutocomplete
-          ref="filterCountry"
-          v-model="filters.country.value"
-          :title="$t('filters.country')"
-          :query-function="suggestCountry"
-          :hydration-function="hydrateCountry"
-          value="country"
-          @update:model-value="handleUpdate('country')"
-        />
-        <FilterInputAutocomplete
-          ref="filterLocality"
-          v-model="filters.locality.value"
-          :title="$t('filters.locality')"
-          :query-function="suggestLocality"
-          :hydration-function="hydrateLocality"
-          value="locality"
-          @update:model-value="handleUpdate('locality')"
-        />
-        <FilterInputText
-          v-model="filters.place.value"
-          :title="$t('filters.place')"
-          value="place"
-          @update:model-value="handleUpdate()"
-        />
-        <FilterInputText
-          v-model="filters.number.value"
-          :title="$t('filters.number')"
-          value="number"
-          @update:model-value="handleUpdate()"
-        />
-        <FilterInputRange
-          v-model="filters.size.value"
-          :title="$t('filters.imageSize')"
-          value="imageSize"
-          @update:model-value="handleUpdate()"
-        />
-        <FilterInputAutocomplete
-          ref="filterInstitution"
-          v-model="filters.institution.value"
-          :title="$t('filters.institution')"
-          :query-function="suggestInstitution"
-          :hydration-function="hydrateInstitution"
-          value="institution"
-          @update:model-value="handleUpdate('institution')"
-        />
-      </VExpansionPanels>
-      <VDivider class="mx-2" />
-    </VForm>
-  </div>
+  <form class="portal-filter-form" @submit.prevent="handleSubmit">
+    <UFormField :label="$t('photo.pageTitle')" class="mb-2 px-1">
+      <UInput
+        v-model="query"
+        :maxlength="256"
+        type="search"
+        class="portal-full-field"
+        :placeholder="$t('common.searchAlt')"
+        @update:model-value="scheduleUpdate()"
+      />
+    </UFormField>
+    <UButton
+      type="button"
+      variant="ghost"
+      color="neutral"
+      @click="handleReset"
+    >
+      {{ $t('portal.common.clearAll') }}
+    </UButton>
+    <USeparator />
+    <div class="portal-filter-list">
+      <PhotoTextFilter
+        v-model="filters.title.value"
+        :title="$t('filters.title')"
+        @update:model-value="scheduleUpdate()"
+      />
+      <FilterInputAutocomplete
+        ref="filterAuthor"
+        v-model="filters.author.value"
+        initially-open
+        :title="$t('filters.author')"
+        :query-function="suggestAuthor"
+        :hydration-function="hydrateAuthor"
+        value="author"
+        @update:model-value="handleUpdate('author')"
+      />
+      <PhotoTextFilter
+        v-model="filters.authorText.value"
+        :title="$t('filters.authorText')"
+        @update:model-value="scheduleUpdate()"
+      />
+      <FilterInputDate
+        v-model="filters.date.value"
+        :title="$t('filters.date')"
+        value="date"
+        @update:model-value="handleUpdate()"
+      />
+      <PhotoTextFilter
+        v-model="filters.dateText.value"
+        :title="$t('filters.dateText')"
+        @update:model-value="scheduleUpdate()"
+      />
+      <PhotoTextFilter
+        v-model="filters.description.value"
+        :title="$t('filters.description')"
+        @update:model-value="scheduleUpdate()"
+      />
+      <PhotoTextFilter
+        v-model="filters.tags.value"
+        :title="$t('filters.tags')"
+        @update:model-value="scheduleUpdate()"
+      />
+      <PhotoTextFilter
+        v-model="filters.people.value"
+        :title="$t('filters.people')"
+        @update:model-value="scheduleUpdate()"
+      />
+      <FilterInputAutocomplete
+        ref="filterCountry"
+        v-model="filters.country.value"
+        :title="$t('filters.country')"
+        :query-function="suggestCountry"
+        :hydration-function="hydrateCountry"
+        value="country"
+        @update:model-value="handleUpdate('country')"
+      />
+      <FilterInputAutocomplete
+        ref="filterLocality"
+        v-model="filters.locality.value"
+        :title="$t('filters.locality')"
+        :query-function="suggestLocality"
+        :hydration-function="hydrateLocality"
+        value="locality"
+        @update:model-value="handleUpdate('locality')"
+      />
+      <PhotoTextFilter
+        v-model="filters.place.value"
+        :title="$t('filters.place')"
+        @update:model-value="scheduleUpdate()"
+      />
+      <PhotoTextFilter
+        v-model="filters.number.value"
+        :title="$t('filters.number')"
+        @update:model-value="scheduleUpdate()"
+      />
+      <FilterInputRange
+        v-model="filters.size.value"
+        positive-integers
+        :title="$t('filters.imageSize')"
+        value="imageSize"
+        @update:model-value="scheduleUpdate()"
+      />
+      <FilterInputAutocomplete
+        ref="filterInstitution"
+        v-model="filters.institution.value"
+        :title="$t('filters.institution')"
+        :query-function="suggestInstitution"
+        :hydration-function="hydrateInstitution"
+        value="institution"
+        @update:model-value="handleUpdate('institution')"
+      />
+    </div>
+  </form>
 </template>
