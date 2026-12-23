@@ -1034,6 +1034,7 @@
     "isEmptyMessage": "Palun valige mõni parameeter, et andmeid kuvada."
   },
   "photo": {
+    "textHint": "Eralda mitu otsisõna komaga. Kuni 256 tähemärki.",
     "pixelHint": "Sisesta pikslite arv positiivse täisarvuna.",
     "dateHint": "Kuupäev ei saa olla tulevikus ja algus ei saa olla lõpust hilisem.",
     "pageTitle": "Fotoarhiiv",
