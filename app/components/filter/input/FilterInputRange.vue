@@ -9,6 +9,7 @@ const props = withDefaults(
     intervalLabels?: string;
     numberType?: "int" | "float";
     step?: number;
+    positiveIntegers?: boolean;
   }>(),
   {
     intervalLabels: "intervals.default",
@@ -28,6 +29,8 @@ function parseInput(input: string) {
   if (Number.isNaN(Number(input)))
     return null;
 
+  if (props.positiveIntegers)
+    return Number(input);
   if (props.numberType === "float")
     return Number.parseFloat(input);
   else return Number.parseInt(input);
@@ -44,10 +47,13 @@ watch(
   },
 );
 
-const invalidRange = computed(() => internalValue.value[0] !== null && internalValue.value[1] !== null && internalValue.value[0] > internalValue.value[1]);
-const rangeError = computed(() => props.title === t("filters.depth")
-  ? t("portal.rangeFilter.invalidDepth")
-  : t("portal.rangeFilter.invalidRange"));
+const invalidPixels = computed(() => props.positiveIntegers && internalValue.value.some(value => value !== null && (!Number.isSafeInteger(value) || value <= 0)));
+const invalidRange = computed(() => invalidPixels.value || (internalValue.value[0] !== null && internalValue.value[1] !== null && internalValue.value[0] > internalValue.value[1]));
+const rangeError = computed(() => invalidPixels.value
+  ? t("photo.pixelHint")
+  : props.title === t("filters.depth")
+    ? t("portal.rangeFilter.invalidDepth")
+    : t("portal.rangeFilter.invalidRange"));
 
 function handleEnter() {
   if (invalidRange.value)
@@ -67,6 +73,8 @@ function handleInput(input: string, isMin: boolean) {
     internalValue.value = [parseInput(input) ?? null, internalValue.value[1]];
   else
     internalValue.value = [internalValue.value[0], parseInput(input) ?? null];
+  if (props.positiveIntegers)
+    handleEnter();
 }
 
 const valueString = computed(() => {
@@ -120,6 +128,7 @@ useFilterFocus(open, input);
           :color="invalidRange ? 'error' : undefined"
           type="number"
           :step="step"
+          :min="positiveIntegers ? 1 : undefined"
           class="portal-full-field"
           @update:model-value="handleInput(String($event ?? ''), true)"
           @keydown.enter.prevent.stop="handleEnter"
@@ -133,6 +142,7 @@ useFilterFocus(open, input);
           :color="invalidRange ? 'error' : undefined"
           type="number"
           :step="step"
+          :min="positiveIntegers ? 1 : undefined"
           class="portal-full-field"
           @update:model-value="handleInput(String($event ?? ''), false)"
           @keydown.enter.prevent.stop="handleEnter"

@@ -1029,6 +1029,8 @@
     "isEmptyMessage": "Nothing to show, please select an option."
   },
   "photo": {
+    "pixelHint": "Enter a positive whole number of pixels.",
+    "dateHint": "Dates must be today or earlier, and the start must precede or equal the end.",
     "landingCard": "photos",
     "pageTitle": "Photo Archive",
     "id": "ID",

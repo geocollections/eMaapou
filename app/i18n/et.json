@@ -1034,6 +1034,8 @@
     "isEmptyMessage": "Palun valige mõni parameeter, et andmeid kuvada."
   },
   "photo": {
+    "pixelHint": "Sisesta pikslite arv positiivse täisarvuna.",
+    "dateHint": "Kuupäev ei saa olla tulevikus ja algus ei saa olla lõpust hilisem.",
     "pageTitle": "Fotoarhiiv",
     "landingCard": "fotot",
     "id": "ID",
