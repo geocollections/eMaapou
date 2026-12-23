@@ -32,7 +32,7 @@ export const usePhotos = defineStore(
     });
 
     const views = computed(() => ["table", "image"] as const);
-    const view = ref("table" as "table" | "image");
+    const view = ref("image" as "table" | "image");
 
     const { filters, solrFilters, reset: resetFilters } = useFilters({
       locality: {
@@ -150,7 +150,7 @@ export const usePhotos = defineStore(
     const routeQuerySchema = routeQueryOptionsSchema.merge(
       routeQueryFiltersSchema,
     ).merge(z.object({
-      view: z.enum(views.value).catch("table" as const),
+      view: z.enum(views.value).catch("image" as const),
     }));
 
     function setStateFromQueryParams(route: RouteLocation) {

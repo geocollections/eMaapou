@@ -1,10 +1,9 @@
 <script setup lang="ts">
-import { mdiFileImageOutline } from "@mdi/js";
-
-const props = defineProps<{
+defineProps<{
   items: any[];
   count: number;
   options: DataTableOptions;
+  loading?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -16,11 +15,6 @@ const { t } = useI18n();
 const localePath = useLocalePath();
 const img = useImage();
 
-const footerProps = {
-  "showFirstLastPage": true,
-  "items-per-page-options": [10, 25, 50, 100, 250, 500, 1000],
-  "items-per-page-text": t("table.itemsPerPage"),
-};
 const cropImages = ref(true);
 const showOverlay = ref(false);
 const initIndex = ref(0);
@@ -29,189 +23,78 @@ function openOverlay(index: number) {
   showOverlay.value = true;
 }
 
-const pagination = computed(() => ({
-  pageCount: Math.ceil(props.count / props.options.itemsPerPage),
-}));
-
 function updateOptions(event: DataTableOptions) {
   emit("update", { options: event });
 }
 </script>
 
 <template>
-  <div class="bg-white">
-    <VRow class="pl-3" no-gutters>
-      <VCol
-        cols="12"
-        sm="auto"
-        class="px-3 my-1"
-        align-self="center"
+  <div :aria-busy="loading">
+    <div class="flex flex-wrap items-center justify-between gap-3 p-3">
+      <USwitch v-model="cropImages" :label="t('common.containImages')" />
+      <PortalPagination
+        :options="options"
+        :count="count"
+        :loading="loading"
+        images
+        @update="updateOptions"
+      />
+    </div>
+    <p v-if="!count && !loading" class="specimen-search__message">
+      {{ t('portal.common.noResults') }}
+    </p>
+    <div class="grid grid-cols-2 gap-3 p-3 md:grid-cols-3 xl:grid-cols-4">
+      <article
+        v-for="(photo, index) in items"
+        :key="photo.id"
+        class="overflow-hidden rounded-portal-card border border-portal-border"
       >
-        <VSwitch
-          v-model="cropImages"
-          density="compact"
-          class="mt-0 montserrat"
-          hide-details
-          color="header"
-          :label="$t('common.containImages')"
-        />
-      </VCol>
-      <VCol class="d-flex justify-end">
-        <BaseDataTablePagination
-          :options="options"
-          :pagination="pagination"
-          :items-per-page-options="footerProps['items-per-page-options']"
-          :items-per-page-text="footerProps['items-per-page-text']"
-          :page-select-text="
-            $t('common.pageSelect', {
-              current: options.page,
-              count: pagination.pageCount,
-            })
-          "
-          :go-to-text="$t('common.goTo')"
-          :go-to-button-text="$t('common.goToBtn')"
-          select-page-id="header-select-btn"
-          @update:options="updateOptions"
-        />
-      </VCol>
-    </VRow>
-    <VDivider />
-    <VRow
-      v-if="count > 0"
-      no-gutters
-      class="px-2 py-2"
-    >
-      <VCol
-        v-for="(image, index) in items"
-        :key="index"
-        class=" pt-0 px-2 pb-4"
-        cols="6"
-        sm="4"
-        md="3"
-        lg="2"
-      >
-        <NuxtLink
-          class="text-link"
-          :to="
-            localePath({
-              name: 'file-id',
-              params: { id: image.id },
-            })
-          "
-        >
-          {{ image.image_number }}
-        </NuxtLink>
-        <VCard
-          flat
-          class="d-flex image-hover"
-          color="transparent"
-          hover
-          :class="{ 'image-hover-elevation': !!cropImages }"
+        <UButton
+          type="button"
+          color="neutral"
+          variant="ghost"
+          class="flex aspect-square w-full items-center justify-center rounded-none bg-portal-mint p-0"
+          :aria-label="t('portal.dataTable.openNamedRecord', { name: photo.image_number || photo.id })"
           @click="openOverlay(index)"
         >
-          <VImg
-            v-if="image.uuid_filename"
-            position="top"
-            max-height="400"
-            aspect-ratio="1"
-            :cover="cropImages"
-            :lazy-src="
-              img(
-                `${image.uuid_filename}`,
-                { size: 'small' },
-                { provider: 'geocollections' },
-              )
-            "
-            :src="
-              img(
-                `${image.uuid_filename}`,
-                { size: 'small' },
-                { provider: 'geocollections' },
-              )
-            "
+          <img
+            v-if="photo.uuid_filename"
+            :src="img(photo.uuid_filename, { size: 'small' }, { provider: 'geocollections' })"
+            :alt="$translate({ et: photo.title, en: photo.title_en }) || ''"
+            loading="lazy"
+            class="h-full w-full"
+            :class="cropImages ? 'object-cover' : 'object-contain'"
           >
-            <template #placeholder>
-              <VRow
-                class="fill-height ma-0"
-                align="center"
-                justify="center"
-              >
-                <VProgressCircular
-                  indeterminate
-                  color="grey-lighten-5"
-                />
-              </VRow>
-            </template>
-          </VImg>
-
-          <VRow v-else align="center">
-            <VCol class="text-center">
-              <div class="py-3">
-                <VIcon style="font-size: 6rem" class="text-grey">
-                  {{ mdiFileImageOutline }}
-                </VIcon>
-              </div>
-            </VCol>
-          </VRow>
-          <ClientOnly>
-            <VTooltip
-              activator="parent"
-              location="bottom"
-              color="header"
-              z-index="51000"
-              max-width="250"
-            >
-              <span>
-                <b>{{ $t("photo.id") }}: </b> {{ image.id }}<br>
-                <span v-if="image.date_created || image.date_created_free">
-                  <b>{{ $t("photo.date") }}: </b>
-                  <span v-if="image.date_created">{{
-                    image.date_created.split("T")[0]
-                  }}</span>
-                  <span v-else>{{ image.date_created_free }}</span>
-                  <br>
-                </span>
-                <span v-if="image.agent || image.author_free">
-                  <b>{{ $t("photo.author") }}: </b>{{ image.agent || image.author_free }}
-                  <br>
-                </span>
-                <span v-if="image.image_number">
-                  <b>{{ $t("photo.number") }}: </b>
-                  {{ image.image_number }}
-                  <br>
-                </span>
-              </span>
-            </VTooltip>
-          </ClientOnly>
-        </VCard>
-      </VCol>
-    </VRow>
-    <VDivider />
-    <VRow no-gutters>
-      <VCol class="d-flex justify-end">
-        <BaseDataTablePagination
-          :options="options"
-          :pagination="pagination"
-          :items-per-page-options="footerProps['items-per-page-options']"
-          :items-per-page-text="footerProps['items-per-page-text']"
-          :page-select-text="
-            $t('common.pageSelect', {
-              current: options.page,
-              count: pagination.pageCount,
-            })
-          "
-          :go-to-text="$t('common.goTo')"
-          :go-to-button-text="$t('common.goToBtn')"
-          select-page-id="header-select-btn"
-          @update:options="updateOptions"
-        />
-      </VCol>
-    </VRow>
+          <UIcon
+            v-else
+            name="i-lucide-image"
+            class="size-8"
+          />
+        </UButton>
+        <div class="p-3 text-sm">
+          <NuxtLink class="text-link" :to="localePath({ name: 'file-id', params: { id: photo.id } })">
+            {{ photo.image_number || photo.id }}
+          </NuxtLink>
+          <p>{{ $translate({ et: photo.title, en: photo.title_en }) }}</p>
+          <p class="text-portal-muted">
+            {{ [photo.agent || photo.author_free, photo.date_created?.split('T')[0] || photo.date_created_free].filter(Boolean).join(' · ') }}
+          </p>
+        </div>
+      </article>
+    </div>
+    <PortalPagination
+      v-if="count"
+      :options="options"
+      :count="count"
+      :loading="loading"
+      images
+      @update="updateOptions"
+    />
     <ImageOverlay
       v-model="showOverlay"
       :initial-slide="initIndex"
       :images="items"
-      :total="options.itemsPerPage"
+      :total="items.length"
     />
   </div>
 </template>
