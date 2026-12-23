@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { MapLocation } from "~/types/map";
 import { FIELDS_SOLR_PHOTO } from "~/constants";
 
 definePageMeta({ layout: false });
@@ -20,6 +21,7 @@ const {
   headers,
   resultsCount,
   currentView,
+  filters,
 } = storeToRefs(photosStore);
 
 const route = useRoute();
@@ -28,6 +30,85 @@ setStateFromQueryParams(route);
 
 const photoFilters = computed(() => [...solrFilters.value, "imageset_id:[* TO *]"]);
 const photoSort = computed(() => solrSort.value || "date_created desc, id_l desc");
+const mapOpen = ref(true);
+
+interface LocalityCoordinateBucket {
+  val: number;
+  count: number;
+  localities?: { buckets?: { val: string; count: number }[] };
+  names?: { buckets?: { val: string }[] };
+  namesEn?: { buckets?: { val: string }[] };
+}
+
+const { data: mapData, status: mapStatus, refresh: refreshMap } = await useSolrFetch<{
+  facets?: { locations?: { buckets?: { val: number; longitudes?: { buckets?: LocalityCoordinateBucket[] } }[] } };
+}>("/attachment", {
+  key: "photo-search-locations",
+  server: false,
+  query: computed(() => ({
+    json: {
+      query: solrQuery.value,
+      filter: [
+        ...photoFilters.value,
+        "latitude:[-90 TO 90]",
+        "longitude:[-180 TO 180]",
+      ],
+      limit: 0,
+      facet: {
+        locations: {
+          type: "terms",
+          field: "latitude",
+          limit: 1000,
+          sort: "count desc",
+          facet: {
+            longitudes: {
+              type: "terms",
+              field: "longitude",
+              limit: 1000,
+              sort: "count desc",
+              facet: {
+                localities: { type: "terms", field: "locality_id_s", limit: 1 },
+                names: { type: "terms", field: "locality", limit: 1 },
+                namesEn: { type: "terms", field: "locality_en", limit: 1 },
+              },
+            },
+          },
+        },
+      },
+    },
+  })),
+  watch: false,
+});
+
+const mapLocations = computed<MapLocation[]>(() => {
+  if (mapStatus.value !== "success")
+    return [];
+  const locations: MapLocation[] = [];
+  for (const latitude of mapData.value?.facets?.locations?.buckets ?? []) {
+    for (const longitude of latitude.longitudes?.buckets ?? []) {
+      const locality = longitude.localities?.buckets?.[0];
+      locations.push({
+        latitude: latitude.val,
+        longitude: longitude.val,
+        count: longitude.count,
+        localityId: locality?.count === longitude.count
+          ? locality.val
+          : undefined,
+        name: longitude.names?.buckets?.[0]?.val,
+        nameEn: longitude.namesEn?.buckets?.[0]?.val,
+      });
+      if (locations.length === 1000)
+        return locations;
+    }
+  }
+  return locations;
+});
+
+function applyMapGeometry(geometry: any | null) {
+  filters.value.geometry.value = geometry;
+  handleUpdate();
+}
+
 const {
   data,
   status,
@@ -53,7 +134,10 @@ watch(() => route.fullPath, async (toPath, fromPath) => {
     return;
 
   setStateFromQueryParams(route);
-  await refreshPhotos();
+  await Promise.all([
+    refreshPhotos(),
+    refreshMap(),
+  ]);
 }, { deep: true });
 
 const router = useRouter();
@@ -223,6 +307,37 @@ useHead({
               </g>
             </g>
           </svg>
+        </section>
+        <UButton
+          type="button"
+          color="neutral"
+          variant="ghost"
+          class="mb-1 header-focus specimen-search__map-toggle text-portal-link"
+          aria-controls="photo-results-map"
+          :aria-expanded="mapOpen"
+          @click="mapOpen = !mapOpen"
+        >
+          {{ mapOpen ? t('portal.specimenSearch.hideMap') : t('portal.specimenSearch.showMap') }}
+        </UButton>
+        <section
+          v-if="mapOpen"
+          id="photo-results-map"
+          class="specimen-search__map"
+          :aria-label="t('filters.map')"
+        >
+          <SpecimenResultsMap
+            :locations="mapLocations"
+            :query="solrQuery"
+            :filters="photoFilters"
+            :label="t('filters.map')"
+            record-type="photo"
+            :loading="mapStatus === 'pending'"
+            :error="mapStatus === 'error'"
+            :geometry="filters.geometry.value"
+            @retry="refreshMap()"
+            @update:geometry="applyMapGeometry"
+          />
+          <p>{{ t('portal.specimenSearch.mapNote') }}</p>
         </section>
         <div class="specimen-search__layout" :class="filtersOpen ? 'portal-filter-grid' : 'portal-results-grid'">
           <aside

@@ -147,11 +147,6 @@ function handleSubmit() {
         :title="$t('filters.people')"
         @update:model-value="scheduleUpdate()"
       />
-      <FilterMap
-        v-model="filters.geometry.value"
-        value="map"
-        @update:model-value="handleUpdate()"
-      />
       <FilterInputAutocomplete
         ref="filterCountry"
         v-model="filters.country.value"
